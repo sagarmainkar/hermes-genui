@@ -965,7 +965,7 @@ def verify_trusted_overlay(cdp):
             nativeVirtualKeyCode=number,
         )
 
-    def click(element):
+    def coordinates_for(element):
         coordinates = json.loads(cdp.js(
             """JSON.stringify((() => {
                 const frame = document.getElementById("board-frame");
@@ -985,10 +985,9 @@ def verify_trusted_overlay(cdp):
         ))
 
         assert coordinates["visible"], coordinates
+        return coordinates["x"], coordinates["y"]
 
-        x, y = coordinates["x"], coordinates["y"]
-
-        cdp.call("Input.dispatchMouseEvent", type="mouseMoved", x=x, y=y)
+    def click_at(x, y):
         cdp.call(
             "Input.dispatchMouseEvent",
             type="mousePressed",
@@ -1000,18 +999,47 @@ def verify_trusted_overlay(cdp):
             x=x, y=y, button="left", clickCount=1,
         )
 
-    before = cdp.js(f"Math.ceil({root}.getBoundingClientRect().height)")
+    def selected_datum():
+        return wait_js(cdp, f"""(() => {{
+            const d = {doc};
+            const picked = d.querySelector(".hb-tip-on .hb-tip-title")?.textContent;
+            return picked && d.querySelector(".hb-chart-at")?.textContent.includes(picked) && picked;
+        }})()""")
+
+    def settled_height():
+        import time
+
+        previous = None
+        stable = 0
+        deadline = time.monotonic() + 6
+        while time.monotonic() < deadline:
+            current = cdp.js(f"Math.ceil({root}.getBoundingClientRect().height)")
+            stable = stable + 1 if current == previous else 0
+            if stable >= 3:
+                return current
+            previous = current
+            time.sleep(0.05)
+        raise AssertionError("Board height did not settle")
+
+    def same_datum(datum):
+        assert cdp.js(f'{dialog}.querySelector(".hb-chart-detail-title").textContent') == datum
 
     cdp.js(f"{chart}.focus(); true")
 
     wait_js(cdp, f"{doc}.activeElement === {chart}")
 
     key("ArrowRight", "ArrowRight", 39)
+    selected_datum()
+    before = settled_height()
+    datum = selected_datum()
+    assert not cdp.js(f"!!{dialog}")
     key("Enter", "Enter", 13)
 
     wait_js(cdp, f"!!{dialog} && {doc}.activeElement === {close}")
+    same_datum(datum)
+    assert abs(settled_height() - before) <= 1
 
-    print("TRUSTED: Keyboard opened chart dialog")
+    print("TRUSTED: Keyboard opened chart dialog without changing natural height")
 
     key("Tab", "Tab", 9)
 
@@ -1021,29 +1049,42 @@ def verify_trusted_overlay(cdp):
 
     wait_js(cdp, f"!{dialog} && {doc}.activeElement === {chart}")
 
+    assert abs(settled_height() - before) <= 1
     print("TRUSTED: Tab containment, Escape and focus restoration passed")
 
     cdp.js(
         f'{chart}.scrollIntoView({{block:"center", inline:"nearest"}}); true'
     )
 
-    click(chart)
+    # Move first: hovering the point can reflow the chart, shifting its center.
+    # Recompute the hit-tested coordinates until stable before pressing.
+    for _ in range(6):
+        x, y = coordinates_for(chart)
+        cdp.call("Input.dispatchMouseEvent", type="mouseMoved", x=x, y=y)
+        selected_datum()
+        before = settled_height()
+        datum = selected_datum()
+        nx, ny = coordinates_for(chart)
+        if abs(nx - x) <= 1 and abs(ny - y) <= 1:
+            break
+    else:
+        raise AssertionError("Chart target did not settle after pointer selection")
+    assert not cdp.js(f"!!{dialog}")
+    click_at(x, y)
 
     wait_js(cdp, f"!!{dialog} && {doc}.activeElement === {close}")
-
-    assert abs(
-        cdp.js(f"Math.ceil({root}.getBoundingClientRect().height)") - before
-    ) <= 1
+    same_datum(datum)
+    assert abs(settled_height() - before) <= 1
 
     print("TRUSTED: Pointer opened chart without changing natural height")
 
-    click(close)
+    x, y = coordinates_for(close)
+    cdp.call("Input.dispatchMouseEvent", type="mouseMoved", x=x, y=y)
+    click_at(x, y)
 
     wait_js(cdp, f"!{dialog} && {doc}.activeElement === {chart}")
 
-    assert abs(
-        cdp.js(f"Math.ceil({root}.getBoundingClientRect().height)") - before
-    ) <= 1
+    assert abs(settled_height() - before) <= 1
 
     print("TRUSTED: Pointer dismissal and restored focus passed")
 
@@ -1106,10 +1147,35 @@ OVERLAY_PROBE = """
 
     const dialog = () => doc.querySelector(".hb-chart-detail");
 
+    // Selection can legitimately reflow the headline at narrow widths. Measure
+    // the same selected datum on both sides of the overlay transition.
+    const selectedDatum = () => doc.querySelector(".hb-tip-on .hb-tip-title")?.textContent;
+    const headline = () => doc.querySelector(".hb-chart-at")?.textContent ?? "";
+    const settledHeight = async () => {
+      let previous = null;
+      let stable = 0;
+      for (let i = 0; i < 120; i++) {
+        await new Promise(resolve => view.requestAnimationFrame(resolve));
+        const current = boardHeight();
+        stable = current === previous ? stable + 1 : 0;
+        previous = current;
+        if (stable >= 3) return current;
+      }
+      throw new Error("Board height did not settle");
+    };
+
     const openWith = async activation => {
       chart.focus();
+      const previousDatum = selectedDatum();
       key(chart, "ArrowRight");
-      await pause(100);
+      await waitFor("waiting for selected chart datum", () => {
+        const picked = selectedDatum();
+        return picked && picked !== previousDatum && headline().includes(picked);
+      });
+      const before = await settledHeight();
+      const datum = selectedDatum();
+      if (dialog()) throw new Error("Dialog opened during selection");
+      const chartHeightBefore = rect(chart).height;
       key(chart, activation);
 
       const overlay = await waitFor("waiting for dialog", dialog);
@@ -1123,13 +1189,14 @@ OVERLAY_PROBE = """
         () => close && doc.activeElement === close
       );
 
-      return {overlay, close};
+      if (overlay.querySelector(".hb-chart-detail-title")?.textContent !== datum) {
+        throw new Error("Dialog changed the selected datum");
+      }
+      return {overlay, close, before, chartHeightBefore};
     };
 
-    await pause(300);
-
-    const before = boardHeight();
-    const initialChart = rect(chart);
+    await doc.fonts.ready;
+    const initial = await settledHeight();
 
     const first = await openWith("Enter");
 
@@ -1142,7 +1209,7 @@ OVERLAY_PROBE = """
       ".hb-chart-detail-card"
     );
 
-    const during = boardHeight();
+    const during = await settledHeight();
     const overlayRect = rect(first.overlay);
     const cardRect = rect(card);
     const closeRect = rect(first.close);
@@ -1152,9 +1219,10 @@ OVERLAY_PROBE = """
         width: view.innerWidth,
         height: view.innerHeight,
       },
-      before,
+      initial,
+      before: first.before,
       during,
-      chartHeightBefore: initialChart.height,
+      chartHeightBefore: first.chartHeightBefore,
       chartHeightDuring: rect(chart).height,
       overlay: overlayRect,
       card: cardRect,
@@ -1187,11 +1255,15 @@ OVERLAY_PROBE = """
 
     result.escapeClosed = true;
     result.focusRestored = true;
-    result.afterEscape = boardHeight();
+    result.afterEscape = await settledHeight();
 
     const second = await openWith(" ");
 
     result.spaceOpened = true;
+    result.beforeSpace = second.before;
+    result.duringSpace = await settledHeight();
+    result.chartHeightBeforeSpace = second.chartHeightBefore;
+    result.chartHeightDuringSpace = rect(chart).height;
 
     second.close.click();
 
@@ -1207,7 +1279,7 @@ OVERLAY_PROBE = """
 
     result.closeButtonWorked = true;
     result.focusRestoredAgain = true;
-    result.afterClose = boardHeight();
+    result.afterClose = await settledHeight();
 
     output.textContent = JSON.stringify(result);
   } catch (error) {
@@ -1237,12 +1309,15 @@ OVERLAY_PROBE = """
 
 
 @pytest.mark.parametrize(
-    ("width", "height", "scheme"),
+    ("width", "height", "scheme", "headline_css"),
     [
-        (1100, 900, "light"),
-        (375, 300, "dark"),
+        (1100, 900, "light", ""),
+        (375, 300, "dark", ""),
+        # Exercise headline reflow without relying on a particular installed font.
+        (375, 300, "dark", ".hb-chart-big {letter-spacing:1.1px !important;} "
+         ".hb-chart-at {letter-spacing:1.5px !important;}"),
     ],
-    ids=["desktop-light", "phone-short-dark"],
+    ids=["desktop-light", "phone-short-dark", "phone-short-dark-wide-headline"],
 )
 def test_compiled_standalone_chart_overlay(
     standalone_bundle: bytes,
@@ -1250,6 +1325,7 @@ def test_compiled_standalone_chart_overlay(
     width: int,
     height: int,
     scheme: str,
+    headline_css: str,
 ):
     chrome = next(
         (
@@ -1296,6 +1372,7 @@ def test_compiled_standalone_chart_overlay(
         + html.escape(policy, quote=True)
         + '"><meta name="viewport" content="width=device-width, initial-scale=1">'
         + f"<style>html {{ color-scheme: {scheme}; }}</style>"
+        + f"<style>{headline_css}</style>"
         + '</head><body><div id="hb-standalone-root"></div>'
         '<script type="application/json" id="hb-standalone-data">'
         + payload
@@ -1365,7 +1442,9 @@ def test_compiled_standalone_chart_overlay(
 
     assert abs(result["during"] - result["before"]) <= 1
     assert abs(result["afterEscape"] - result["before"]) <= 1
-    assert abs(result["afterClose"] - result["before"]) <= 1
+    assert abs(result["duringSpace"] - result["beforeSpace"]) <= 1
+    assert abs(result["afterClose"] - result["beforeSpace"]) <= 1
+    assert abs(result["chartHeightDuringSpace"] - result["chartHeightBeforeSpace"]) <= 1
 
     assert abs(
         result["chartHeightDuring"] - result["chartHeightBefore"]
