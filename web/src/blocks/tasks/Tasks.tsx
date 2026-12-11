@@ -5,6 +5,7 @@
 import { useContext } from "react";
 import { useInfo } from "../../core/info/useInfo";
 import { BlockActions } from "../../host/actions";
+import { RenderCapabilities } from "../../core/renderCapabilities";
 import type { TaskItem, TaskStatus, TasksBlock } from "./read";
 
 const GLYPH: Record<TaskStatus, string> = { todo: "○", doing: "◐", blocked: "✕", done: "●" };
@@ -13,11 +14,12 @@ const PRIORITY_TONE: Record<string, string> = { low: "neutral", med: "warn", hig
 
 export function Tasks({ items, title }: TasksBlock) {
   const { send } = useContext(BlockActions);
+  const { chatActions } = useContext(RenderCapabilities);
   return (
     <figure className="hb-tasks">
       {title && <figcaption className="hb-chart-title">{title}</figcaption>}
       <ul className="hb-task-list">
-        {items.map((task, i) => <Task key={i} task={task} id={`items.${i}`} onRun={task.run ? () => send(task.run!) : undefined} />)}
+        {items.map((task, i) => <Task key={i} task={task} id={`items.${i}`} onRun={chatActions && task.run ? () => send(task.run!) : undefined} />)}
       </ul>
     </figure>
   );
@@ -46,8 +48,11 @@ function Task({ task, id, onRun }: { task: TaskItem; id: string; onRun?: () => v
     </>
   );
   const label = `${task.title}, ${status}${task.owner ? `, ${task.owner}` : ""}`;
-  const hit = onRun
-    ? <button type="button" className="hb-task-hit" onClick={onRun}>{body}</button>
+  const hit = task.run
+    ? <button type="button" className="hb-task-hit"
+        disabled={!onRun}
+        title={onRun ? undefined : "No chat here."}
+        onClick={onRun}>{body}</button>
     : details.has
       ? <div className="hb-task-hit hb-task-static hb-task-open" onClick={details.open}>{body}</div>
       : <div className="hb-task-hit hb-task-static">{body}</div>;

@@ -21,7 +21,7 @@ export function sessionRest(rest: HostRest, sessionId?: string | null): Rest {
   return (path, init) => rest(path, init ? { ...init, sessionId: at } : { sessionId: at });
 }
 
-/** Where a send actually went. Every answer except "nowhere" is the host's own:
+/** Where a send actually went, or whether its delivery remains unconfirmed:
  *  "sent" — submit returned true, the chat has the message; "drafted" — insertText acknowledged (resolved true)
  *  a text the length convention held back, or one a refused submit fell back to; "blocked" — the same
  *  acknowledged draft, but an explicit send the command/file guard held back — the user hears the real reason;
@@ -29,8 +29,10 @@ export function sessionRest(rest: HostRest, sessionId?: string | null): Rest {
  *  so the text landed nowhere and the tap should offer a retry rather than a lie;
  *  "closed" — the board's own chat has no composer on screen (the host refused both the send and the draft for
  *  that chat), so nothing went anywhere: the reader is asked to open that chat rather than told it simply failed;
- *  "nowhere" — no app around (tests, a preview), so the tap did nothing. */
-export type SendResult = "sent" | "drafted" | "blocked" | "failed" | "closed" | "nowhere";
+ *  "nowhere" — no app around (tests, a preview), so the tap did nothing;
+ *  "unknown" — delivery or composer insertion could not be confirmed (for example, a lost
+ *  standalone host acknowledgement). Never automatically resend or draft on this outcome. */
+export type SendResult = "sent" | "drafted" | "blocked" | "failed" | "closed" | "nowhere" | "unknown";
 
 export type SendOptions = {
   /** The text IS the user's own message — a follow-up they tapped (its whole message already shown on the pill) or
@@ -84,6 +86,7 @@ export const SENT_WORDS: Record<SendResult, string> = {
   failed: "Send failed — nothing was sent or kept.",
   closed: "Not sent — open this board's chat to answer.",
   nowhere: "No chat here.",
+  unknown: "Delivery unconfirmed — check this board's chat and composer before retrying.",
 };
 
 /**

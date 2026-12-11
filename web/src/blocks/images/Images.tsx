@@ -4,7 +4,8 @@
 // the photo still opens it large and only the ⓘ opens details. In a sideways strip they sit once after the strip
 // (core/info/ItemPeek.tsx); in the grid they are a row of the grid right after the photo's own row (images.css), so on
 // a phone, where the grid is one column, they open under the photo tapped.
-import { useEffect, useState, type ReactNode } from "react";
+import { useContext, useEffect, useState, type ReactNode } from "react";
+import { RenderCapabilities } from "../../core/renderCapabilities";
 import { ItemPeek, StripPeeks } from "../../core/info/ItemPeek";
 import { useInfo } from "../../core/info/useInfo";
 import { isTopLayer, popLayer, pushLayer } from "../../core/overlays";
@@ -13,8 +14,22 @@ import type { ImagesBlock, Photo } from "./read";
 const GRID_FROM = 4; // four or more pictures open a compact grid; no layout field for the model to write
 
 export function Images({ block }: { block: ImagesBlock }) {
+  const { externalResources } = useContext(RenderCapabilities);
   const [failed, setFailed] = useState<Set<string>>(new Set());
   const [open, setOpen] = useState<Photo | null>(null);
+  if (!externalResources) {
+    return (
+      <div className="hb-text" role="note">
+        {block.title && <div>{block.title}</div>}
+        Images unavailable in this view.
+        {block.images.map((photo, i) => (
+          <div key={i}>
+            {photo.caption}{photo.caption && photo.source ? " — " : ""}{photo.source}
+          </div>
+        ))}
+      </div>
+    );
+  }
   // Each photo keeps its place in the block (its id for details), whichever of the others failed to load.
   const shown = block.images.map((photo, i) => ({ photo, i })).filter(({ photo }) => !failed.has(photo.url));
   if (!shown.length) return null;

@@ -17,9 +17,11 @@
 import { useContext, useEffect, useMemo, useRef } from "react";
 import { BoardAlign } from "../../core/boardAlign";
 import { showable } from "../../core/info/arrange";
-import { DrawBlocks, HostCapsContext, InInfo } from "../../core/info/context";
+import { DrawBlocks, HostCapsContext } from "../../core/info/context";
+import { DetailStateBoundary } from "../../core/info/DetailStateBoundary";
 import { isTopLayer, popLayer, pushLayer } from "../../core/overlays";
 import { BlockActions, NO_FILL } from "../../host/actions";
+import { RenderCapabilities } from "../../core/renderCapabilities";
 import type { Block } from "../../registry";
 import type { ChartKind } from "./chartData";
 import type { TipRow } from "./ChartTip";
@@ -62,6 +64,7 @@ export function ChartDetail({ detail, onClose, info, ask }: {
   const caps = useContext(HostCapsContext);
   const shown = useMemo(() => (info ? showable(info, caps) : undefined), [info, caps]);
   const { fill, canFill } = useContext(BlockActions);
+  const { chatActions } = useContext(RenderCapabilities);
   // The dialog IS its mount: one instance, mounted and unmounted as the drill opens and closes. It takes the
   // top of the overlay stack for exactly as long as it is up — over it only a photo can sit (core/overlays.ts).
   const layer = useRef(0);
@@ -117,15 +120,19 @@ export function ChartDetail({ detail, onClose, info, ask }: {
         {shown && draw && (shown.blocks.length > 0 || shown.captions.length > 0) && (
           <div className="hb-chart-detail-info">
             <BoardAlign>
-              <InInfo.Provider value={true}>
+              <DetailStateBoundary>
                 {shown.captions.length > 0 && <p className="hb-info-captions">{shown.captions.join(" · ")}</p>}
                 {draw(shown.blocks)}
-              </InInfo.Provider>
+              </DetailStateBoundary>
             </BoardAlign>
           </div>
         )}
-        {ask && fill !== NO_FILL && canFill !== false && (
-          <button type="button" className="hb-pill hb-chart-detail-ask" onClick={() => { fill(ask); onClose(); }}>
+        {/* Keep upstream's no-draft behavior for native hosts, but explain unavailable chat in a standalone page. */}
+        {ask && (!chatActions || (fill !== NO_FILL && canFill !== false)) && (
+          <button type="button" className="hb-pill hb-chart-detail-ask"
+            disabled={!chatActions}
+            title={chatActions ? undefined : "No chat here."}
+            onClick={chatActions ? () => { fill(ask); onClose(); } : undefined}>
             Ask about this point
           </button>
         )}

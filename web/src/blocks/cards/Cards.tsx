@@ -7,6 +7,7 @@ import { useContext, type MouseEvent } from "react";
 import { ItemPeek } from "../../core/info/ItemPeek";
 import { useInfo } from "../../core/info/useInfo";
 import { BlockActions } from "../../host/actions";
+import { RenderCapabilities } from "../../core/renderCapabilities";
 import type { CardItem, CardRing, CardShelf, CardsBlock } from "./read";
 
 // A status chip borrows the tone vocabulary; "unknown" is never good, never blank (see needs line).
@@ -63,6 +64,7 @@ function Shelf({ shelf, layout, path }: { shelf: CardShelf; layout: Layout; path
 // `id` is the card's index path, e.g. "items.2" or "shelves.0.items.1" (useInfo puts the block's slot in front).
 function Card({ card, layout, id }: { card: CardItem; layout: Layout; id: string }) {
   const { send } = useContext(BlockActions);
+  const { chatActions, externalResources } = useContext(RenderCapabilities);
   const details = useInfo({ info: card.info, title: card.infoTitle ?? card.title, id });
   // A tap on the body opens the details; a tap on an action button or link is that action's alone.
   const tap = details.has
@@ -119,14 +121,32 @@ function Card({ card, layout, id }: { card: CardItem; layout: Layout; id: string
           {(action || secondary) && (
             <span className="hb-card-acts">
               {action && (action.run
-                ? <button type="button" className="hb-card-action" onClick={() => send(action.run!)}>{action.label}</button>
+                ? <button
+                    type="button"
+                    className="hb-card-action"
+                    disabled={!chatActions}
+                    title={chatActions ? undefined : "No chat here."}
+                    onClick={chatActions ? () => send(action.run!) : undefined}
+                  >{action.label}</button>
                 : action.url
-                  ? <a className="hb-card-action" href={action.url} target="_blank" rel="noreferrer">{action.label}</a>
+                  ? (externalResources
+                    ? <a className="hb-card-action" href={action.url} target="_blank" rel="noreferrer">{action.label}</a>
+                    : <button type="button" className="hb-card-action" disabled
+                        title="External links unavailable here.">{action.label}</button>)
                   : null)}
               {secondary && (secondary.run
-                ? <button type="button" className="hb-card-secondary" onClick={() => send(secondary.run!)}>{secondary.label}</button>
+                ? <button
+                    type="button"
+                    className="hb-card-secondary"
+                    disabled={!chatActions}
+                    title={chatActions ? undefined : "No chat here."}
+                    onClick={chatActions ? () => send(secondary.run!) : undefined}
+                  >{secondary.label}</button>
                 : secondary.url
-                  ? <a className="hb-card-secondary" href={secondary.url} target="_blank" rel="noreferrer">{secondary.label}</a>
+                  ? (externalResources
+                    ? <a className="hb-card-secondary" href={secondary.url} target="_blank" rel="noreferrer">{secondary.label}</a>
+                    : <button type="button" className="hb-card-secondary" disabled
+                        title="External links unavailable here.">{secondary.label}</button>)
                   : null)}
             </span>
           )}

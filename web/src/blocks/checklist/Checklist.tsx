@@ -170,6 +170,7 @@ function segmentsOf(items: ChecklistItem[]): { label?: string; rows: Row[] }[] {
 function useSavedTicks(path: string, ticked: number[], count: number): [number[], (i: number) => void] {
   const [ticks, setTicks] = useStoredValue<number[]>({
     path, door: "always",
+    standaloneDurable: true,
     initial: () => ticked,
     revive: (saved) => readTicks(saved, count),
     stored: (value) => value,

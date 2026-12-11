@@ -417,6 +417,30 @@ flowchart LR
 - **Live parts** of a page (weather, stock prices, system stats) are fetched by the plugin on a timer while a
   window is open: system every 5 s, stocks every minute, weather every 15 minutes.
 
+### Standalone board pages for compatible hosts
+
+GenUI also ships a self-contained renderer for external clients implementing the board-page contract
+([discussion #89](https://github.com/sagarmainkar/hermes-genui/discussions/89)). This is an integration API,
+not a claim that Conduit or other dashboard apps already support it.
+
+- `GET /api/plugins/hermes-genui/blocks/{id}/page` uses the authenticated dashboard's effective profile.
+  It serves the current version-one board and saved state as UTF-8 HTML, marked `X-Hermes-GenUI-Page: 1`.
+  Missing boards return 404; unsupported versions or conflicting snapshots return 409; unavailable assets
+  or unsupported file APIs return 503. The server reader uses POSIX directory-descriptor and no-follow APIs.
+  The snapshot uses bounded repeated observations, not a transaction across files.
+- The page embeds the renderer, styles and data; no runtime Node installation or CDN is needed.
+  Local controls work without a host bridge; external images, navigation and unavailable actions are restricted.
+  A compatible host may enable chat and saved-state operations through narrowly scoped `window.hermes` methods.
+  Confirmed sends and drafts are reported as such; uncertain delivery is not automatically retried.
+- Standalone persistence records checklist ticks and confirmed form or table submissions. Unsent edits,
+  tabs, sliders and filters stay local to the open page. Saves replace the whole small state object;
+  the newest accepted save wins. Native board behavior and text fallback remain separate.
+- Hosts must enforce an opaque-origin script sandbox and block direct navigation, popups, downloads and
+  network access. Bind each permitted operation to the authenticated connection, profile, conversation,
+  board and document lifetime; independently check user activation and payloads, reject stale/replayed
+  operations, and revoke access when the document owner changes. Do not expose credentials or general REST/IPC.
+  The page's restrictive CSP is defense in depth, not a substitute for host enforcement.
+
 ## 🔒 Privacy, network and security
 
 **What leaves your machine**
@@ -429,6 +453,8 @@ flowchart LR
 | Prepared ideas and pay links | Your configured web search, with a few plain words from the item (*birthday cake, flowers*) or a company's name (*Xfinity pay bill online*). Never mail text. |
 | The assistant's checks | Your **profile's model**: each check sends it the new mail, read through your own mail server. A cloud model means your mail goes to that provider. |
 | Refreshing a kept dashboard | Your **profile's model**: it gets the results of the recorded tool calls. |
+| Opening a standalone board page | The authenticated requesting client receives the stored board and saved state for the effective profile. No additional third-party request or model call is made by the page endpoint. |
+| Standalone host actions | The compatible host forwards authorized chat actions to the owning conversation and whole-state saves to the owning board. Existing chat/model privacy rules still apply. |
 
 **What stays local**, in your profile under `plugin-data/hermes-genui/`:
 - **Boards** are saved as JSON, with checklist ticks next to them.

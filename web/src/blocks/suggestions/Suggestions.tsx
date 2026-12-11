@@ -1,10 +1,12 @@
 // suggestions: proposed changes to accept or skip, each with a reason. Accept/Skip send their message.
 import { useContext } from "react";
 import { BlockActions } from "../../host/actions";
+import { RenderCapabilities } from "../../core/renderCapabilities";
 import type { SuggestionsBlock } from "./read";
 
 export function Suggestions({ items, title }: SuggestionsBlock) {
   const { send } = useContext(BlockActions);
+  const { chatActions } = useContext(RenderCapabilities);
   return (
     <figure className="hb-suggestions">
       {title && <figcaption className="hb-chart-title">{title}</figcaption>}
@@ -15,8 +17,20 @@ export function Suggestions({ items, title }: SuggestionsBlock) {
             {s.reason && <span className="hb-sug-reason">{s.reason}</span>}
             {(s.accept || s.skip) && (
               <span className="hb-sug-actions">
-                {s.accept && <button type="button" className="hb-sug-btn hb-sug-accept" onClick={() => send(s.accept!)}>Accept</button>}
-                {s.skip && <button type="button" className="hb-sug-btn hb-sug-skip" onClick={() => send(s.skip!)}>Skip</button>}
+                {s.accept && <button
+                  type="button"
+                  className="hb-sug-btn hb-sug-accept"
+                  disabled={!chatActions}
+                  title={chatActions ? undefined : "No chat here."}
+                  onClick={chatActions ? () => send(s.accept!) : undefined}
+                >Accept</button>}
+                {s.skip && <button
+                  type="button"
+                  className="hb-sug-btn hb-sug-skip"
+                  disabled={!chatActions}
+                  title={chatActions ? undefined : "No chat here."}
+                  onClick={chatActions ? () => send(s.skip!) : undefined}
+                >Skip</button>}
               </span>
             )}
           </li>

@@ -8,6 +8,7 @@ import { useContext } from "react";
 import { ItemPeek, StripPeeks } from "../../core/info/ItemPeek";
 import { useInfo } from "../../core/info/useInfo";
 import { BlockActions } from "../../host/actions";
+import { RenderCapabilities } from "../../core/renderCapabilities";
 import { Icon } from "../../lib/Icon";
 import type { CalendarBlock, CalendarEvent } from "./read";
 
@@ -64,6 +65,7 @@ function Event({ event: e, id }: { event: CalendarEvent; id: string }) {
 
 export function Calendar({ date, title, events, week, ask }: CalendarBlock) {
   const { fill } = useContext(BlockActions);
+  const { chatActions } = useContext(RenderCapabilities);
   const now = new Date();
   const day = parts(date);
   const next = nextEvent(events, date, now);
@@ -87,7 +89,7 @@ export function Calendar({ date, title, events, week, ask }: CalendarBlock) {
               </span>
             )}
             {ask && (
-              <button type="button" className="hb-cal-ask" onClick={() => fill(ask)}>
+              <button type="button" className="hb-cal-ask" disabled={!chatActions} onClick={chatActions ? () => fill(ask) : undefined}>
                 <Icon name="spark" size={14} /> Ask about it
               </button>
             )}

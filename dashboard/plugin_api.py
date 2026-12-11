@@ -16,7 +16,7 @@ from datetime import datetime
 from pathlib import Path
 
 from fastapi import APIRouter, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse
 
 
 def _load_store():
@@ -299,6 +299,51 @@ async def get_block(block_id: str, version: str | None = None):
     if (ups := store.follow_ups_of(board)) is not None:  # and its tappable follow-ups, when the board offers them
         answer["follow_ups"] = ups
     return _json_ready(answer)
+
+
+def _board_page_error(status: int, message: str) -> JSONResponse:
+    return JSONResponse(
+        {"error": message}, status_code=status,
+        headers={"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff",
+                 "Referrer-Policy": "no-referrer"},
+    )
+
+
+@router.get("/blocks/{block_id}/page")
+async def get_block_page(block_id: str, request: Request):
+    """Standalone current-v1 page, confined to Hermes's effective profile."""
+    # Hermes resolves the authenticated profile before dispatch. A hint is
+    # not authority to choose a store here; never call the native fallback.
+    query = request.query_params
+    if "version" in query:
+        return _board_page_error(409, "board version not supported")
+    if any(key != "profile" for key in query) or len(query.getlist("profile")) > 1:
+        return _board_page_error(400, "unsupported page query")
+
+    snapshot_module = _pkg_module("core.board_page_snapshot")
+    asset_module = _pkg_module("core.board_page_asset")
+    html_module = _pkg_module("core.board_page_html")
+    if snapshot_module is None or asset_module is None or html_module is None:
+        return _board_page_error(503, "board page unavailable")
+
+    try:
+        snapshot = snapshot_module.read_snapshot(block_id, root=store.default_root())
+        asset = asset_module.load_renderer()
+        page = html_module.render_page(snapshot, renderer=asset.renderer, expected_sha256=asset.expected_sha256)
+    except snapshot_module.SnapshotNotFound:
+        return _board_page_error(404, "not found")
+    except snapshot_module.SnapshotConflict:
+        return _board_page_error(409, "board snapshot not supported")
+    except (snapshot_module.SnapshotUnavailable, asset_module.AssetUnavailable, html_module.PageUnavailable,
+            OSError, ImportError, AttributeError, NotImplementedError):
+        return _board_page_error(503, "board page unavailable")
+
+    return HTMLResponse(
+        page.html,
+        headers={"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff",
+                 "Referrer-Policy": "no-referrer", "X-Hermes-GenUI-Page": "1",
+                 "Content-Security-Policy": page.csp},
+    )
 
 
 @router.get("/blocks/{block_id}/markdown")

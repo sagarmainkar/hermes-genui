@@ -19,6 +19,8 @@ export type Aggregate = { column: string; op: AggregateOp; label: string };
 export type StructuredTable = {
   type: "table"; caption?: string; structured: true; columns: TableColumn[]; rows: StructuredRow[];
   filterable: boolean; page: number; aggregates: Aggregate[];
+  /** Reader-derived position for standalone submitted-row state. */
+  path?: string;
   /** The reader may search the rows, tick them and send the ticked ones to the chat. Read strictly true, the
    *  same convention as every other block word. */
   interactive: boolean;
@@ -192,6 +194,7 @@ function readStructuredTable(
   return clean({ type: "table" as const, caption, structured: true as const, columns, rows,
     filterable: raw.filterable === true,
     interactive: raw.interactive === true,
+    path: raw.interactive === true ? here.path : undefined,
     page: page !== null && page >= 1 && page <= 10 ? Math.floor(page) : 1,
     aggregates: readAggregates(raw.aggregates, columns, here.at("aggregates")) });
 }

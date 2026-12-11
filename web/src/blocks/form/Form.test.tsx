@@ -37,7 +37,7 @@ describe("form", () => {
     expect(answerMessage(form, startingValues(form))).toBe("Form: f\nSize: (none)\nExtras: (none)\nCrust: Thin");
   });
 
-  it("keeps Send off until required fields are filled, sends once, then shows as sent", () => {
+  it("keeps Send off until required fields are filled, sends once, then shows as sent", async () => {
     const { send: sent, container } = draw([trip]);
     expect(send().disabled).toBe(true);
     fireEvent.change(screen.getByPlaceholderText("e.g. Asha"), { target: { value: "Asha" } });
@@ -46,7 +46,7 @@ describe("form", () => {
     fireEvent.change(container.querySelector("select")!, { target: { value: "Beach" } });
     fireEvent.change(container.querySelector("input[type=range]")!, { target: { value: "20" } });
     expect(send().disabled).toBe(false);
-    fireEvent.click(send());
+    await act(async () => { fireEvent.click(send()); });
     expect(sent).toHaveBeenCalledTimes(1);
     expect(sent).toHaveBeenCalledWith(
       "Form: Weekend (trip)\nWhere: Beach\nPace: Packed\nAdd: Music, Food stops\nBudget: 20 k\nWho's coming: Asha\nNotes: (none)");

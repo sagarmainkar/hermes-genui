@@ -13,7 +13,8 @@ import { InlineText } from "../../lib/InlineText";
 import { BoardAlign } from "../boardAlign";
 import { arrangeInfo } from "./arrange";
 import { Collage } from "./Collage";
-import { DrawBlocks, HostCapsContext, InInfo } from "./context";
+import { DrawBlocks, HostCapsContext } from "./context";
+import { DetailStateBoundary } from "./DetailStateBoundary";
 import { InfoHead } from "./InfoParts";
 
 export function InfoContent({ title, meta, info, compact, onClose, titleId, titleRef }: {
@@ -31,14 +32,14 @@ export function InfoContent({ title, meta, info, compact, onClose, titleId, titl
       <InfoHead title={title} meta={meta} onClose={onClose} titleId={titleId} titleRef={titleRef} />
       <div className={compact ? "hb-info-body hb-info-compact" : "hb-info-body"}>
         <BoardAlign>
-          <InInfo.Provider value={true}>
+          <DetailStateBoundary>
             {collage && <Collage photos={collage} compact={compact} />}
             {captions && <p className="hb-info-captions">{captions.join(" · ")}</p>}
             {drawn.slice(0, split)}
             {facts && <Facts facts={facts} />}
             {drawn.slice(split, body.length)}
             {actions.length > 0 && <div className="hb-info-actions">{drawn.slice(body.length)}</div>}
-          </InInfo.Provider>
+          </DetailStateBoundary>
         </BoardAlign>
       </div>
     </>
