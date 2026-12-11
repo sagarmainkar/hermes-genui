@@ -166,7 +166,7 @@ describe("send with force — the user's own message, whatever its length", () =
 
 describe("one vocabulary for every board that speaks a send's outcome", () => {
   it("every SendResult has exactly one plain word, and no word claims a send the host did not acknowledge", () => {
-    const results: SendResult[] = ["sent", "drafted", "blocked", "failed", "closed", "nowhere"];
+    const results: SendResult[] = ["sent", "drafted", "blocked", "failed", "closed", "nowhere", "unknown"];
     expect(Object.keys(SENT_WORDS).sort()).toEqual([...results].sort());
     for (const r of results) expect(SENT_WORDS[r]).toMatch(/\S/);
     expect(SENT_WORDS.sent).toBe("Sent to chat.");
@@ -175,7 +175,8 @@ describe("one vocabulary for every board that speaks a send's outcome", () => {
     expect(SENT_WORDS.failed).toBe("Send failed — nothing was sent or kept.");
     expect(SENT_WORDS.closed).toBe("Not sent — open this board's chat to answer.");
     expect(SENT_WORDS.nowhere).toBe("No chat here.");
-    // only "sent" says sent: every other outcome tells the reader the message did NOT go out.
+    expect(SENT_WORDS.unknown).toBe("Delivery unconfirmed — check this board's chat and composer before retrying.");
+    // Only "sent" confirms delivery; "unknown" must not claim either success or non-delivery.
     expect(Object.values(SENT_WORDS).filter((w) => /^Sent/.test(w))).toEqual(["Sent to chat."]);
     expect(Object.values(SENT_WORDS).filter((w) => /press Send/.test(w)).length).toBe(2);
   });

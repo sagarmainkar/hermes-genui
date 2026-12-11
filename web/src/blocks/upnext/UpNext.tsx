@@ -7,6 +7,7 @@ import { useContext, type CSSProperties } from "react";
 import { ItemPeek, StripPeeks } from "../../core/info/ItemPeek";
 import { useInfo } from "../../core/info/useInfo";
 import { BlockActions } from "../../host/actions";
+import { RenderCapabilities } from "../../core/renderCapabilities";
 import { EventArt, kindVars } from "../../lib/EventArt";
 import { Icon } from "../../lib/Icon";
 import type { UpNextBlock, UpNextItem } from "./read";
@@ -19,11 +20,13 @@ const dayOf = (iso: string) => {
 // `id` is the card's index path, e.g. "items.2" (useInfo puts the block's slot in front).
 function Card({ item, compact, id }: { item: UpNextItem; compact?: boolean; id: string }) {
   const { fill } = useContext(BlockActions);
+  const { chatActions } = useContext(RenderCapabilities);
   const details = useInfo({ info: item.info, title: item.infoTitle ?? item.title, meta: item.time ?? item.amount, id });
   const day = dayOf(item.date);
   const card = (
     <button type="button" className="hb-up-card" style={kindVars(item.kind) as CSSProperties}
-      onClick={() => fill(item.ask ?? `Tell me about ${item.title}`)}>
+      disabled={!chatActions}
+      onClick={chatActions ? () => fill(item.ask ?? `Tell me about ${item.title}`) : undefined}>
       <span className="hb-up-top">
         <span>
           <span className="hb-up-weekday">

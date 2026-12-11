@@ -1,0 +1,20 @@
+import { createContext } from "react";
+
+/**
+ * Presentation capabilities belong to the renderer's host, not to
+ * model-authored board data. The native renderer keeps its existing
+ * behavior; the standalone entry supplies its own restricted policy.
+ *
+ * This controls rendered features, not the browser security boundary.
+ */
+export type RenderingCapabilities = {
+  externalResources: boolean;
+  trackerManagement: boolean;
+  chatActions: boolean;
+};
+
+export const RenderCapabilities = createContext<RenderingCapabilities>({
+  externalResources: true,
+  trackerManagement: true,
+  chatActions: true,
+});

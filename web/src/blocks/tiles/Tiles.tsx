@@ -8,6 +8,7 @@ import { useContext, useState } from "react";
 import { ItemPeek } from "../../core/info/ItemPeek";
 import { useInfo } from "../../core/info/useInfo";
 import { BlockActions } from "../../host/actions";
+import { RenderCapabilities } from "../../core/renderCapabilities";
 import type { TileItem } from "./read";
 import { Icon } from "../../lib/Icon";
 
@@ -35,13 +36,14 @@ function tapOf(tile: TileItem, send: (t: string) => void, fill: (t: string) => v
 // `id` is the tile's index path, e.g. "items.2" (useInfo puts the block's slot in front).
 function Tile({ tile, wash, id }: { tile: TileItem; wash: number; id: string }) {
   const { send, fill } = useContext(BlockActions);
+  const { externalResources, chatActions } = useContext(RenderCapabilities);
   const details = useInfo({ info: tile.info, title: tile.infoTitle ?? tile.title, id });
   const [photoFailed, setPhotoFailed] = useState(false);
   const tap = tapOf(tile, send, fill);
   const colour = `var(--hb-chart-${wash})`;
   const content = (
     <>
-      {tile.image && !photoFailed && (
+      {externalResources && tile.image && !photoFailed && (
         <img src={tile.image} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setPhotoFailed(true)} />
       )}
       {tile.icon && <span className="hb-tile-icon"><Icon name={tile.icon} size={18} stroke={2.2} /></span>}
@@ -54,7 +56,7 @@ function Tile({ tile, wash, id }: { tile: TileItem; wash: number; id: string }) 
   const style = { background: `linear-gradient(140deg, ${colour}, color-mix(in srgb, ${colour} 55%, #140c24))` };
   const open = details.has && !tap ? details.open : undefined;
   const card = tap
-    ? <button type="button" className="hb-tile" onClick={tap} title={tile.run} style={style}>{content}</button>
+    ? <button type="button" className="hb-tile" disabled={!chatActions} onClick={chatActions ? tap : undefined} title={chatActions ? tile.run : "No chat here."} style={style}>{content}</button>
     : <div className={open ? "hb-tile hb-tile-static hb-tile-open" : "hb-tile hb-tile-static"} style={style} onClick={open}>{content}</div>;
   if (!details.has) return card;
   // The ⓘ is a button of its own, so it sits beside the tile (never inside a tile that is a button), in a cell that

@@ -6,6 +6,7 @@
 // Everything the model wrote is data here: elements are drawn with the plugin's own pieces (cards, chips, pills, the
 // chart and table blocks), never as markup or CSS of its choosing.
 import { Fragment, useContext, useId, useMemo, useState, type ReactNode } from "react";
+import { RenderCapabilities } from "../../core/renderCapabilities";
 import { BlockActions } from "../../host/actions";
 import { formatNumber, formatWithUnit } from "../../lib/format";
 import { InlineText } from "../../lib/InlineText";
@@ -26,6 +27,8 @@ type Item = Record<string, unknown> | null;
 /** What a drawn element needs: the widget, the values now, and the three things a tap can do. */
 type Context = {
   block: WidgetBlock;
+  externalResources: boolean;
+  chatActions: boolean;
   values: StateValues;
   computed: Record<string, unknown>;
   /** A prefix that keeps this widget's control ids apart from every other block on the page. */
@@ -42,6 +45,7 @@ export function Widget({ block }: { block: WidgetBlock }) {
 
 function WidgetState({ block }: { block: WidgetBlock }) {
   const { fill } = useContext(BlockActions);
+  const { externalResources, chatActions } = useContext(RenderCapabilities);
   const uid = `hb-widget-${useId().replace(/[^A-Za-z0-9_-]/g, "")}`;
   const [values, setValues] = useState<StateValues>(() => initialState(block.state));
   const computed = useMemo(() => evaluateComputed(block.computed, { data: block.data, state: values }), [block, values]);
@@ -50,6 +54,8 @@ function WidgetState({ block }: { block: WidgetBlock }) {
     : undefined;
   const context: Context = {
     block,
+    externalResources,
+    chatActions,
     values,
     computed: computed.values,
     uid,
@@ -123,6 +129,9 @@ function drawNode(node: WidgetNode, context: Context, item: Item, path: string[]
     case "divider":
       return <div className="hb-divider" role="separator" />;
     case "image":
+      if (!context.externalResources) {
+        return <div className="hb-widget-note" role="note">{node.alt} (image unavailable)</div>;
+      }
       return (
         <figure className="hb-image">
           <img src={node.url} alt={node.alt} loading="lazy" referrerPolicy="no-referrer" />
@@ -135,7 +144,8 @@ function drawNode(node: WidgetNode, context: Context, item: Item, path: string[]
     case "button":
       return (
         <div className="hb-widget-button">
-          <button type="button" className="hb-pill" onClick={() => runAction(node.action, context, item, scope)}>
+          <button type="button" className="hb-pill" disabled={node.action.op === "fill" && !context.chatActions}
+            onClick={() => runAction(node.action, context, item, scope)}>
             {node.label}
           </button>
         </div>
@@ -249,7 +259,7 @@ function runAction(action: WidgetAction, context: Context, item: Item, scope: Ex
     return;
   }
   if (action.op === "fill") {
-    context.fill(fillMessage(action, context));
+    if (context.chatActions) context.fill(fillMessage(action, context));
     return;
   }
   const decl = context.block.state[action.state];

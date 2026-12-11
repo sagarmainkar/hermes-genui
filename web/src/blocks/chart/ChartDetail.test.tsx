@@ -10,6 +10,8 @@ import { Blocks } from "../../core/Blocks";
 import { ChartDetail, KIND_WORDS, type Detail } from "./ChartDetail";
 import { isTopLayer, popLayer, pushLayer } from "../../core/overlays";
 import { BlockActions, NO_FILL } from "../../host/actions";
+import { useContext, type ReactNode } from "react";
+import { RenderCapabilities } from "../../core/renderCapabilities";
 import { HostCapsContext, InInfo, type HostCaps } from "../../core/info/context";
 import { ChartTip } from "./ChartTip";
 import { PointInfo } from "./PointDetail";
@@ -808,4 +810,27 @@ describe("a finger's tap opens the datum it landed on", () => {
     tap(svg, 2, 228);
     expect(container.querySelector(".hb-chart-detail")).toBeNull();
   });
+});
+
+// Unlike a native no-draft adapter, a disconnected standalone page explains why chat is unavailable.
+it("keeps a disconnected chart Ask disabled, without filling, sending or closing", () => {
+  function Disconnected({ children }: { children: ReactNode }) {
+    const caps = useContext(RenderCapabilities);
+    return <RenderCapabilities.Provider value={{ ...caps, chatActions: false }}>{children}</RenderCapabilities.Provider>;
+  }
+  const fill = vi.fn();
+  const send = vi.fn(async () => "nowhere" as const);
+  const onClose = vi.fn();
+  const { getByRole } = render(<Disconnected>
+    <BlockActions.Provider value={{ send, fill, canFill: false }}>
+      <ChartDetail detail={sample} ask="Tell me more" onClose={onClose} />
+    </BlockActions.Provider>
+  </Disconnected>);
+  const ask = getByRole("button", { name: "Ask about this point" }) as HTMLButtonElement;
+  expect(ask.disabled).toBe(true);
+  expect(ask.title).toBe("No chat here.");
+  fireEvent.click(ask);
+  expect(fill).not.toHaveBeenCalled();
+  expect(send).not.toHaveBeenCalled();
+  expect(onClose).not.toHaveBeenCalled();
 });

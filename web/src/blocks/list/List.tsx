@@ -7,6 +7,7 @@
 import { useContext, useState } from "react";
 import { useInfo } from "../../core/info/useInfo";
 import { BlockActions } from "../../host/actions";
+import { RenderCapabilities } from "../../core/renderCapabilities";
 import type { ListBlock, ListItem } from "./read";
 import { InlineText } from "../../lib/InlineText";
 import { Icon } from "../../lib/Icon";
@@ -28,9 +29,10 @@ export function List({ title, ranked, items, max }: ListBlock) {
 
 function ListRow({ item, rank, ceiling, id }: { item: ListItem; rank: number | null; ceiling: number; id: string }) {
   const { send } = useContext(BlockActions);
+  const { externalResources, chatActions } = useContext(RenderCapabilities);
   const details = useInfo({ info: item.info, title: item.infoTitle ?? item.title, id });
   const [photoFailed, setPhotoFailed] = useState(false);
-  const lead = rowLead(item, rank !== null, photoFailed);
+  const lead = rowLead(item, rank !== null, photoFailed || !externalResources);
   const width = ceiling > 0 ? Math.max(0, Math.min(1, (item.bar ?? 0) / ceiling)) * 100 : 0;
   const body = (
     <>
@@ -56,14 +58,14 @@ function ListRow({ item, rank, ceiling, id }: { item: ListItem; rank: number | n
           {item.value && <span className="hb-list-value"><InlineText text={item.value} /></span>}
         </span>
       )}
-      {(item.run || item.url) && <Chevron />}
+      {(item.run ? chatActions : externalResources && item.url) && <Chevron />}
     </>
   );
   // Always a fragment around the row and its peek, so opening the details never remounts the row and its ⓘ.
-  if (item.run || item.url) {
+  if (item.run || (externalResources && item.url)) {
     const run = item.run;
     const link = run
-      ? <button type="button" className="hb-list-row hb-list-link hb-list-button" title={run} onClick={() => send(run)}>{body}</button>
+      ? <button type="button" className="hb-list-row hb-list-link hb-list-button" title={chatActions ? run : "No chat here."} disabled={!chatActions} onClick={chatActions ? () => send(run) : undefined}>{body}</button>
       : <a className="hb-list-row hb-list-link" href={item.url} target="_blank" rel="noreferrer">{body}</a>;
     // The ⓘ is a button of its own, so it sits beside the row's button or link, in a wrapper that draws the row line.
     return details.has

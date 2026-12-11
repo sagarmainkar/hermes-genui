@@ -1,7 +1,10 @@
 // result: a delivered result card — the title, the body, its sources, and the model that made it.
+import { useContext } from "react";
+import { RenderCapabilities } from "../../core/renderCapabilities";
 import type { ResultBlock } from "./read";
 
 export function Result({ title, body, sources, model }: ResultBlock) {
+  const { externalResources } = useContext(RenderCapabilities);
   return (
     <figure className="hb-result">
       {title && <figcaption className="hb-result-title">{title}</figcaption>}
@@ -9,7 +12,7 @@ export function Result({ title, body, sources, model }: ResultBlock) {
       {sources && sources.length > 0 && (
         <ul className="hb-result-sources">
           {sources.map((s, i) => (
-            <li key={i}>{s.url ? <a href={s.url} target="_blank" rel="noreferrer">{s.label}</a> : s.label}</li>
+            <li key={i}>{externalResources && s.url ? <a href={s.url} target="_blank" rel="noreferrer">{s.label}</a> : s.label}</li>
           ))}
         </ul>
       )}
