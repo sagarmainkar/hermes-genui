@@ -1,5 +1,6 @@
 // A form in a reply: the user changes the model's prefilled answers and presses Send, which sends one plain message
-// (formMessage.ts) as the user. Only a confirmed send greys it out with its answers showing and "✓ Sent".
+// (formMessage.ts) as the user. Desktop retains its historical completed form after an acknowledged draft;
+// standalone forms complete only after a confirmed send.
 // Inside a `::blocks` tag the sent state is saved with the board (sentForm.ts), so it stays sent after a reload.
 // Both answers live on the BOARD, keyed by the form's identity — the unsent draft the reader is typing (filed from
 // the keystroke) and the sent record (positionally until an update makes the board living). An update that moves the
@@ -23,7 +24,7 @@ import { draftFits, readSent, sentRecord, type SentRecord } from "./sentForm";
 export function Form(form: FormBlock) {
   const { send, blockId, sessionScope } = useContext(BlockActions);
   const chain = useContext(BlockSlot);
-  const { chatActions } = useContext(RenderCapabilities);
+  const { chatActions, completeDraftedForms } = useContext(RenderCapabilities);
   const submissionLifetime = useContext(FormSubmissionLifetime);
   const persistence = useContext(BoardPersistence);
   const panelScope = useContext(BoardMemoryPanel);
@@ -188,7 +189,11 @@ export function Form(form: FormBlock) {
       return;
     }
 
-    if (where === "sent") {
+    // Keep the historical Desktop completion record without forcing a long answer to send.
+    // Standalone remains acknowledgement-strict, including when no board slot is available.
+    if (where === "sent" || (
+      where === "drafted" && completeDraftedForms === true && submissionLifetime === null
+    )) {
       currentRecord.current.setRecord(submitted);
     }
 

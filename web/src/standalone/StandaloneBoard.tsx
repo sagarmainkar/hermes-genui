@@ -251,6 +251,7 @@ function StandaloneBoardInstance({
       externalResources: false,
       trackerManagement: false,
       chatActions: available,
+      completeDraftedForms: false,
     }}>
       <BlockActions.Provider value={actions}>
         <div className="hb-standalone-action-status" data-status={status}>

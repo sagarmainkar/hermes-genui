@@ -7,6 +7,7 @@ import { drawWithActions as draw } from "../../core/testing";
 import { answerMessage, startingValues } from "./formMessage";
 import type { FormBlock } from "./read";
 import { readBlocks } from "../../core/readBlocks";
+import { composerActions, MAX_SENT } from "../../host/actions";
 
 afterEach(cleanup);
 beforeEach(() => forgetBoards());
@@ -115,6 +116,43 @@ describe("form sent state", () => {
     const lastState = (puts[puts.length - 1]![1] as { body: { state: Record<string, unknown> } }).body.state;
     expect(Object.keys(lastState).some((k) => k.startsWith("k:") && k.endsWith("~v")))
       .toBe(true);  // the unsent draft's identity byte filed at edit time (board-held durability)
+  });
+
+  it("keeps a long Desktop draft completed and restores the submitted answers", async () => {
+    const answer = "A weekend in the mountains with time to walk and relax. ".repeat(4).trim();
+    const submit = vi.fn(() => true);
+    const insertText = vi.fn(async () => true);
+    const focus = vi.fn();
+    const actions = composerActions({ submit, insertText, focus }, "desktop-chat");
+    let saved: Record<string, unknown> = {};
+    const rest = vi.fn(async (_path: string, init?: { method?: string; body?: unknown }) => {
+      if (init?.method === "PUT") {
+        saved = (init.body as { state: Record<string, unknown> }).state;
+        return { ok: true };
+      }
+      return { state: saved };
+    });
+    const view = draw([trip], { ...actions, rest, blockId: "fa110001" });
+    await waitFor(() => expect(rest).toHaveBeenCalledWith("/blocks/fa110001/state"));
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: answer } });
+    await act(async () => { fireEvent.click(send()); });
+    const message = `Form: Weekend (trip)\nPace: Easy\nWho: ${answer}`;
+    expect(message.length).toBeGreaterThan(MAX_SENT);
+    expect(submit).not.toHaveBeenCalled();
+    expect(insertText).toHaveBeenCalledExactlyOnceWith("desktop-chat", message, { mode: "block" });
+    expect(focus).toHaveBeenCalledExactlyOnceWith("desktop-chat");
+    expect(view.container.querySelector(".hb-form-done")?.textContent).toBe("✓ Sent");
+    expect(view.container.querySelector("fieldset")!.disabled).toBe(true);
+    await waitFor(() => expect(saved["0"]).toEqual({ sent: true, values: { pace: "Easy", who: answer } }));
+    view.unmount();
+    forgetBoards();
+    const restored = draw([trip], { ...actions, rest, blockId: "fa110001" });
+    await waitFor(() => expect(restored.container.querySelector(".hb-form-done")?.textContent).toBe("✓ Sent"));
+    expect((screen.getByRole("textbox") as HTMLInputElement).value).toBe(answer);
+    expect(send().disabled).toBe(true);
+    fireEvent.click(send());
+    expect(insertText).toHaveBeenCalledTimes(1);
+    expect(submit).not.toHaveBeenCalled();
   });
 
   it("shows a form sent before (after a reload) as sent, with its answers, and never sends it again", async () => {

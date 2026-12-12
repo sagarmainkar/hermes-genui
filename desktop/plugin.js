@@ -341,7 +341,8 @@ import { createContext as createContext3 } from "react";
 var RenderCapabilities = createContext3({
   externalResources: true,
   trackerManagement: true,
-  chatActions: true
+  chatActions: true,
+  completeDraftedForms: true
 });
 
 // src/lib/Icon.tsx
@@ -10724,7 +10725,7 @@ import { jsx as jsx60, jsxs as jsxs52 } from "react/jsx-runtime";
 function Form(form) {
   const { send, blockId, sessionScope } = useContext35(BlockActions);
   const chain = useContext35(BlockSlot);
-  const { chatActions } = useContext35(RenderCapabilities);
+  const { chatActions, completeDraftedForms } = useContext35(RenderCapabilities);
   const submissionLifetime = useContext35(FormSubmissionLifetime);
   const persistence = useContext35(BoardPersistence);
   const panelScope = useContext35(BoardMemoryPanel);
@@ -10824,7 +10825,7 @@ function Form(form) {
       report("sent");
       return;
     }
-    if (where === "sent") {
+    if (where === "sent" || where === "drafted" && completeDraftedForms === true && submissionLifetime === null) {
       currentRecord.current.setRecord(submitted);
     }
     report(where);

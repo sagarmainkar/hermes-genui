@@ -11,10 +11,13 @@ export type RenderingCapabilities = {
   externalResources: boolean;
   trackerManagement: boolean;
   chatActions: boolean;
+  /** Native Desktop historically completes forms after an acknowledged composer draft. */
+  completeDraftedForms?: boolean;
 };
 
 export const RenderCapabilities = createContext<RenderingCapabilities>({
   externalResources: true,
   trackerManagement: true,
   chatActions: true,
+  completeDraftedForms: true,
 });
