@@ -1,4 +1,4 @@
-import { createContext } from "react";
+import { createContext, useContext } from "react";
 
 /**
  * Presentation capabilities belong to the renderer's host, not to
@@ -9,6 +9,8 @@ import { createContext } from "react";
  */
 export type RenderingCapabilities = {
   externalResources: boolean;
+  /** Photos alone; absent retains the existing host policy. */
+  remoteImages?: boolean;
   trackerManagement: boolean;
   chatActions: boolean;
   /** Native Desktop historically completes forms after an acknowledged composer draft. */
@@ -21,3 +23,8 @@ export const RenderCapabilities = createContext<RenderingCapabilities>({
   chatActions: true,
   completeDraftedForms: true,
 });
+
+export function useRemoteImages(): boolean {
+  const { remoteImages, externalResources } = useContext(RenderCapabilities);
+  return remoteImages ?? externalResources;
+}

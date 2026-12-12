@@ -172,7 +172,7 @@ def test_invalid_state(endpoint, raw):
     error(http.get(URL), 409)
 
 
-@pytest.mark.parametrize("version", [0, 2, True, "1"])
+@pytest.mark.parametrize("version", [0, -1, True, "1", 1 << 53])
 def test_unsupported_board_version(endpoint, version):
     http, _, root, _ = endpoint
     write(root, {"version": version, "blocks": BOARD})
@@ -264,3 +264,59 @@ def test_page_is_get_only(endpoint, method):
     http, _, root, _ = endpoint
     write(root)
     assert http.request(method, URL).status_code == 405
+
+
+def test_photo_opt_in_policy(endpoint):
+    http, _, root, _ = endpoint
+    write(root, BOARD, STATE)
+    off = http.get(URL)
+    on = http.get(URL, params={"images": "1"})
+    assert off.status_code == 200
+    assert on.status_code == 200
+    assert on.headers["content-security-policy"] == off.headers["content-security-policy"].replace(
+        "img-src 'none'", "img-src https:"
+    )
+    assert b'id="hb-standalone-root" data-remote-images="1"' in on.content
+    assert b'id="hb-standalone-root" data-remote-images=' not in off.content
+    assert on.headers["referrer-policy"] == "no-referrer"
+    assert on.headers["cache-control"] == "no-store"
+    assert on.headers["x-hermes-genui-page"] == "1"
+    parsed = Scripts()
+    parsed.feed(on.text)
+    assert parsed.policy == on.headers["content-security-policy"]
+    assert parsed.images == 0  # the producer never emits model-authored markup
+    assert json.loads(parsed.scripts[0][1]) == BOARD
+    assert json.loads(parsed.scripts[1][1]) == {"boardVersion": 1, "current": True, "state": STATE}
+
+
+@pytest.mark.parametrize("query", ["images=0", "images=true", "images=", "images=1&images=1",
+                                   "images=1&images=0", "images=1&profile=a&profile=b", "images=1&unknown=1"])
+def test_invalid_photo_option(endpoint, query):
+    http, _, root, _ = endpoint
+    write(root)
+    error(http.get(f"{URL}?{query}"), 400)
+
+
+def test_photo_option_does_not_change_profile_scope(endpoint):
+    http, _, _, other = endpoint
+    write(other)
+    error(http.get(URL, params={"images": "1", "profile": "other"}), 404)
+
+
+@pytest.mark.parametrize("images", [False, True])
+def test_edited_board_preview(endpoint, images):
+    http, _, root, _ = endpoint
+    board = {"version": 2, "updated_at": "2026-12-12T00:00:00Z", "blocks": BOARD}
+    write(root, board, STATE)
+    (root / f"{ID}.versions.json").write_text(json.dumps({"versions": [{"version": 1, "board": BOARD}]}))
+    before = {p.name: (p.read_bytes(), p.stat().st_mtime_ns) for p in root.iterdir()}
+    response = http.get(URL, params={"images": "1"} if images else {})
+    assert response.status_code == 200
+    assert response.headers["x-hermes-genui-page"] == "1"
+    parsed = Scripts()
+    parsed.feed(response.text)
+    assert json.loads(parsed.scripts[0][1]) == board
+    assert json.loads(parsed.scripts[1][1]) == {"boardVersion": 2, "current": True, "state": {}}
+    assert ("img-src https:" in parsed.policy) is images
+    assert parsed.policy == response.headers["content-security-policy"]
+    assert {p.name: (p.read_bytes(), p.stat().st_mtime_ns) for p in root.iterdir()} == before

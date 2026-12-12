@@ -7,7 +7,7 @@
 import { useContext, useState } from "react";
 import { useInfo } from "../../core/info/useInfo";
 import { BlockActions } from "../../host/actions";
-import { RenderCapabilities } from "../../core/renderCapabilities";
+import { RenderCapabilities, useRemoteImages } from "../../core/renderCapabilities";
 import type { ListBlock, ListItem } from "./read";
 import { InlineText } from "../../lib/InlineText";
 import { Icon } from "../../lib/Icon";
@@ -30,9 +30,10 @@ export function List({ title, ranked, items, max }: ListBlock) {
 function ListRow({ item, rank, ceiling, id }: { item: ListItem; rank: number | null; ceiling: number; id: string }) {
   const { send } = useContext(BlockActions);
   const { externalResources, chatActions } = useContext(RenderCapabilities);
+  const remoteImages = useRemoteImages();
   const details = useInfo({ info: item.info, title: item.infoTitle ?? item.title, id });
   const [photoFailed, setPhotoFailed] = useState(false);
-  const lead = rowLead(item, rank !== null, photoFailed || !externalResources);
+  const lead = rowLead(item, rank !== null, photoFailed || !remoteImages);
   const width = ceiling > 0 ? Math.max(0, Math.min(1, (item.bar ?? 0) / ceiling)) * 100 : 0;
   const body = (
     <>

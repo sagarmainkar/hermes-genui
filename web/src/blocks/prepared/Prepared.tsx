@@ -1,17 +1,18 @@
 // Prepared for you: for each thing coming up, a few ideas the assistant found (photo cards, two by two); a tap on an
 // idea asks Hermes about it, the group's button asks for help with the whole thing. Both only fill the message box.
 import { useContext, useState } from "react";
-import { RenderCapabilities } from "../../core/renderCapabilities";
+import { RenderCapabilities, useRemoteImages } from "../../core/renderCapabilities";
 import { BlockActions } from "../../host/actions";
 import type { Group, Idea, PreparedBlock } from "./read";
 
 function IdeaCard({ idea, group }: { idea: Idea; group: string }) {
   const { fill } = useContext(BlockActions);
-  const { externalResources, chatActions } = useContext(RenderCapabilities);
+  const { chatActions } = useContext(RenderCapabilities);
+  const remoteImages = useRemoteImages();
   const [broken, setBroken] = useState(false);
   return (
     <button type="button" className="hb-prep-idea" disabled={!chatActions} onClick={chatActions ? () => fill(`Tell me more about ${idea.title} for ${group}`) : undefined}>
-      {externalResources && !broken && <img src={idea.photo} alt="" loading="lazy" onError={() => setBroken(true)} />}
+      {remoteImages && !broken && <img src={idea.photo} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setBroken(true)} />}
       <span className="hb-prep-cap">{idea.title}{idea.note && <small>{idea.note}</small>}</span>
     </button>
   );

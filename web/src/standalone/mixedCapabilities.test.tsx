@@ -283,3 +283,14 @@ describe("mixed-content capability restrictions", () => {
     expect(container.querySelector("img, a[href]")).toBeNull();
   });
 });
+
+
+describe("standalone opt-in mixed photos", () => {
+  it.each(cases)("allows only the photos in $name", (fixture) => {
+    const { container } = render(<StandaloneBoard data={[fixture.data]} remoteImages={true} />);
+    expect(Array.from(container.querySelectorAll("img"), img => img.getAttribute("src")).sort())
+      .toEqual(fixture.images.map(url).sort());
+    expect(container.querySelector("a[href], [download]")).toBeNull();
+    expect(container.querySelector(".hb-block-failed")).toBeNull();
+  });
+});

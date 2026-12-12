@@ -311,13 +311,16 @@ def _board_page_error(status: int, message: str) -> JSONResponse:
 
 @router.get("/blocks/{block_id}/page")
 async def get_block_page(block_id: str, request: Request):
-    """Standalone current-v1 page, confined to Hermes's effective profile."""
+    """Standalone current-board page, confined to Hermes's effective profile."""
     # Hermes resolves the authenticated profile before dispatch. A hint is
     # not authority to choose a store here; never call the native fallback.
     query = request.query_params
     if "version" in query:
         return _board_page_error(409, "board version not supported")
-    if any(key != "profile" for key in query) or len(query.getlist("profile")) > 1:
+    if any(key not in ("profile", "images") for key in query) or len(query.getlist("profile")) > 1:
+        return _board_page_error(400, "unsupported page query")
+    images = query.getlist("images")
+    if images not in ([], ["1"]):
         return _board_page_error(400, "unsupported page query")
 
     snapshot_module = _pkg_module("core.board_page_snapshot")
@@ -329,7 +332,8 @@ async def get_block_page(block_id: str, request: Request):
     try:
         snapshot = snapshot_module.read_snapshot(block_id, root=store.default_root())
         asset = asset_module.load_renderer()
-        page = html_module.render_page(snapshot, renderer=asset.renderer, expected_sha256=asset.expected_sha256)
+        page = html_module.render_page(snapshot, renderer=asset.renderer, expected_sha256=asset.expected_sha256,
+                                      remote_images=images == ["1"])
     except snapshot_module.SnapshotNotFound:
         return _board_page_error(404, "not found")
     except snapshot_module.SnapshotConflict:

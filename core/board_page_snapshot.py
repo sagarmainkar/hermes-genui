@@ -149,8 +149,7 @@ def _history_stamp(
     directory: int,
     name: str,
 ) -> tuple[int, ...] | None:
-    # Any existing history entry is outside the supported v1
-    # snapshot scope. Do not follow it or read its contents.
+    # Observe history metadata only; never follow or read its contents.
     info = _stat_at(directory, name)
     return _stamp(info) if info is not None else None
 
@@ -257,17 +256,22 @@ def _decode_board(observed: _File) -> list | dict:
         if not isinstance(kind, str) or not kind.strip():
             raise SnapshotNotFound("Board not found")
 
-    if isinstance(board, dict):
-        if "version" in board:
-            version = board["version"]
-
-            if type(version) is not int or version != 1:
-                raise SnapshotConflict("Unsupported board version")
-
-        if "updated_at" in board:
-            raise SnapshotConflict("Updated boards are unsupported")
-
+    _current_version(board)
     return board
+
+
+def _current_version(board: list | dict) -> int:
+    """Accept only a positive, exactly representable stored version."""
+    if not isinstance(board, dict):
+        return 1
+    version = board.get("version", 1)
+    if type(version) is not int or not 1 <= version <= MAX_SAFE_INTEGER:
+        raise SnapshotConflict("Unsupported board version")
+    if "updated_at" in board:
+        stamp = board["updated_at"]
+        if version == 1 or not isinstance(stamp, str) or not stamp.strip():
+            raise SnapshotConflict("Invalid update metadata")
+    return version
 
 
 def _decode_state(observed: _File) -> dict:
@@ -341,7 +345,19 @@ def _read_attempt(block_id: str, root: Path) -> BoardSnapshot:
 
             raise
 
+        version = _current_version(board)
         first_history = _history_stamp(directory, history_name)
+
+        if version > 1:
+            # Preview the current content only. Saved answers need identity
+            # migration before they can safely accompany an edited board.
+            # Never read the saved-state or archived-board contents here.
+            second_history = _history_stamp(directory, history_name)
+            second_board = _observe(directory, board_name, BOARD_LIMIT)
+            _verify_store(root, directory)
+            if first_board != second_board or first_history != second_history:
+                raise _Changed
+            return BoardSnapshot(board=board, state={}, board_version=version)
 
         if first_history is not None:
             # Unsupported history is sufficient reason to refuse.
@@ -405,7 +421,7 @@ def read_snapshot(
     *,
     root: Path,
 ) -> BoardSnapshot:
-    """Read current v1 board/state from one explicitly supplied store.
+    """Read a current board from one explicitly supplied store.
 
     No default root, cross-profile search, history retrieval, or
     mutation is permitted here.

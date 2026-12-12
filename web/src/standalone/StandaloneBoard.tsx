@@ -21,6 +21,7 @@ import { RenderCapabilities } from "../core/renderCapabilities";
 import { HostCapsContext } from "../core/info/context";
 import { readBlocksNoted } from "../core/readBlocks";
 import type { StateSaveCoordinator } from "./stateSaveCoordinator";
+import { isEditedBoard } from "./stateSnapshot";
 import { BlockActions, SENT_WORDS, type Actions } from "../host/actions";
 import type {
   ActionCoordinator,
@@ -50,11 +51,16 @@ const unavailableSaveStatus = () => "unavailable" as const;
  */
 type StandaloneBoardProps = {
   data: unknown;
+  remoteImages?: boolean;
   coordinator?: ActionCoordinator;
   persistence?: StateSaveCoordinator;
 };
 
-export function StandaloneBoard(props: StandaloneBoardProps) {
+export function StandaloneBoard(input: StandaloneBoardProps) {
+  // A caller supplying coordinators directly must not bypass preview mode.
+  const props = isEditedBoard(input.data)
+    ? { ...input, coordinator: undefined, persistence: undefined }
+    : input;
   // The standalone mount supplies a fixed document snapshot.
   // An explicit replacement of that snapshot or coordinator
   // must not inherit the previous owner's interactive answers.
@@ -133,6 +139,7 @@ function StandaloneBoardOwner(props: StandaloneBoardProps) {
 
 function StandaloneBoardInstance({
   data,
+  remoteImages,
   coordinator,
   persistence,
   snapshotRead,
@@ -244,11 +251,12 @@ function StandaloneBoardInstance({
 
   return (
     <HostCapsContext.Provider value={{
-      remoteImages: false,
+      remoteImages: remoteImages === true,
       openOutside: false,
     }}>
     <RenderCapabilities.Provider value={{
       externalResources: false,
+      remoteImages: remoteImages === true,
       trackerManagement: false,
       chatActions: available,
       completeDraftedForms: false,
@@ -266,7 +274,9 @@ function StandaloneBoardInstance({
               {status === "pending" && " Wait for this action to finish."}
             </p>
           )}
-          {!available && <p className="hb-text" role="note">No chat here.</p>}
+          {isEditedBoard(data)
+            ? <p className="hb-text" role="note">Answers here are not saved. Chat actions are off.</p>
+            : !available && <p className="hb-text" role="note">No chat here.</p>}
         </div>
         {saveMessage && (
           <p

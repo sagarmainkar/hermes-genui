@@ -78,8 +78,6 @@ describe("standalone external resource restrictions", () => {
       "Reference page",
       "Reference photo",
       "Photo collection",
-      "Collection photo",
-      "Photo credit",
       "Report citation",
       "Research citation",
       "2026-12-04",
@@ -91,7 +89,7 @@ describe("standalone external resource restrictions", () => {
 
     expect(container.textContent).toContain("link unavailable");
     expect(container.textContent).toContain("Image unavailable");
-    expect(container.textContent).toContain("Images unavailable");
+    expect(container.textContent).toContain("Photos hidden");
     expect(container.querySelector(".hb-block-failed")).toBeNull();
   });
 
@@ -104,5 +102,31 @@ describe("standalone external resource restrictions", () => {
 
     expect(container.querySelector("a, img, [download]")).toBeNull();
     expect(container.textContent).toContain("Reference photo");
+  });
+});
+
+
+describe("standalone opt-in photos", () => {
+  it("enables photos without enabling links or downloads", () => {
+    const { container } = render(<StandaloneBoard data={data} remoteImages={true} />);
+    expect(container.querySelectorAll("img")).toHaveLength(2);
+    expect(container.querySelector('img[src="https://example.com/collection.jpg"]')).not.toBeNull();
+    expect(container.querySelector("a[href], [download]")).toBeNull();
+    expect(container.textContent).toContain("Collection photo");
+    expect(container.textContent).toContain("Photo credit");
+    expect(container.querySelector(".hb-block-failed")).toBeNull();
+  });
+
+  it("summarizes a hidden gallery without its credit list", () => {
+    const { container } = render(<StandaloneBoard data={data} />);
+    expect(container.textContent).toContain("Photos hidden");
+    expect(container.textContent).not.toContain("Photo credit");
+    expect(container.textContent).not.toContain("Collection photo");
+    expect(container.querySelector("img, a[href], [download]")).toBeNull();
+  });
+
+  it("never takes permission from board-authored fields", () => {
+    const { container } = render(<StandaloneBoard data={{ blocks: data, remoteImages: true, images: 1 }} />);
+    expect(container.querySelector("img, a[href], [download]")).toBeNull();
   });
 });

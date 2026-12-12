@@ -265,7 +265,7 @@ def test_oversized_board_is_refused(reader, root):
 
 @pytest.mark.parametrize(
     "version",
-    [None, True, False, 0, -1, 1.0, "1", 2, 999],
+    [None, True, False, 0, -1, 1.0, "1", 1 << 53],
 )
 def test_ambiguous_or_unsupported_version_is_conflict(
     reader, root, version
@@ -438,5 +438,31 @@ def test_state_directory_is_not_missing_state(reader, root):
     write_board(root)
     state_path(root).mkdir()
 
+    with pytest.raises(reader.SnapshotConflict):
+        reader.read_snapshot(BOARD_ID, root=root)
+
+
+@pytest.mark.parametrize("version", [2, 3, 999])
+def test_edited_board_snapshot_never_reads_old_state(reader, root, monkeypatch, version):
+    board = {"version": version, "blocks": BLOCKS, "updated_at": "2026-12-12T00:00:00Z"}
+    write_board(root, board)
+    (root / f"{BOARD_ID}.state.json").write_bytes(b"{invalid old state")
+    (root / f"{BOARD_ID}.versions.json").write_bytes(b"{not read")
+    observe = reader._observe
+
+    def checked(directory, name, limit):
+        assert name == f"{BOARD_ID}.json"
+        return observe(directory, name, limit)
+
+    monkeypatch.setattr(reader, "_observe", checked)
+    snapshot = reader.read_snapshot(BOARD_ID, root=root)
+    assert snapshot.board == board
+    assert snapshot.board_version == version
+    assert snapshot.state == {}
+
+
+@pytest.mark.parametrize("stamp", [None, True, "", "  "])
+def test_edited_board_invalid_update_metadata(reader, root, stamp):
+    write_board(root, {"version": 2, "blocks": BLOCKS, "updated_at": stamp})
     with pytest.raises(reader.SnapshotConflict):
         reader.read_snapshot(BOARD_ID, root=root)

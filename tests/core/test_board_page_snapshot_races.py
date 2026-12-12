@@ -177,11 +177,12 @@ def test_native_board_update_during_snapshot(
         ),
     )
 
-    with pytest.raises(reader.SnapshotConflict):
-        reader.read_snapshot(BOARD_ID, root=root)
+    snapshot = reader.read_snapshot(BOARD_ID, root=root)
 
     assert len(fired) == 1
     assert len(attempts) == 2
+    assert snapshot.board_version == 2
+    assert snapshot.state == {}
 
     updated = json.loads(
         (root / BOARD_NAME).read_text()
@@ -189,6 +190,7 @@ def test_native_board_update_during_snapshot(
 
     assert updated["version"] == 2
     assert updated["blocks"] == NEW_BOARD
+    assert snapshot.board == updated
     assert (root / HISTORY_NAME).is_file()
 
 

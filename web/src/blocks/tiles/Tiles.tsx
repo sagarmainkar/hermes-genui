@@ -8,7 +8,7 @@ import { useContext, useState } from "react";
 import { ItemPeek } from "../../core/info/ItemPeek";
 import { useInfo } from "../../core/info/useInfo";
 import { BlockActions } from "../../host/actions";
-import { RenderCapabilities } from "../../core/renderCapabilities";
+import { RenderCapabilities, useRemoteImages } from "../../core/renderCapabilities";
 import type { TileItem } from "./read";
 import { Icon } from "../../lib/Icon";
 
@@ -36,14 +36,15 @@ function tapOf(tile: TileItem, send: (t: string) => void, fill: (t: string) => v
 // `id` is the tile's index path, e.g. "items.2" (useInfo puts the block's slot in front).
 function Tile({ tile, wash, id }: { tile: TileItem; wash: number; id: string }) {
   const { send, fill } = useContext(BlockActions);
-  const { externalResources, chatActions } = useContext(RenderCapabilities);
+  const { chatActions } = useContext(RenderCapabilities);
+  const remoteImages = useRemoteImages();
   const details = useInfo({ info: tile.info, title: tile.infoTitle ?? tile.title, id });
   const [photoFailed, setPhotoFailed] = useState(false);
   const tap = tapOf(tile, send, fill);
   const colour = `var(--hb-chart-${wash})`;
   const content = (
     <>
-      {externalResources && tile.image && !photoFailed && (
+      {remoteImages && tile.image && !photoFailed && (
         <img src={tile.image} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setPhotoFailed(true)} />
       )}
       {tile.icon && <span className="hb-tile-icon"><Icon name={tile.icon} size={18} stroke={2.2} /></span>}

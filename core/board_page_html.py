@@ -1,8 +1,8 @@
 """Produce a self-contained page from a validated board snapshot.
 
 The caller supplies a trusted compiled renderer and expected digest.
-No request parameters, credentials, resource URLs, or host bootstrap
-scripts are accepted by this producer.
+Only an explicit trusted photo permission may change the policy.
+No credentials, resource URLs, or host bootstrap scripts are accepted.
 
 The returned policy is used both inside the document and, by the
 eventual HTTP route, as a Content-Security-Policy response header.
@@ -15,7 +15,7 @@ import html
 import json
 from typing import NamedTuple
 
-from .board_page_snapshot import BoardSnapshot, _validate_json
+from .board_page_snapshot import BoardSnapshot, SnapshotConflict, _current_version, _validate_json
 
 # Conservative decimal limit for the smallest supported host.
 MAX_PAGE_BYTES = 4_000_000
@@ -97,7 +97,7 @@ def _json_payload(value: object, *, state: bool) -> bytes:
         raise PageUnavailable("Invalid page data") from None
 
 
-def _policy(renderer: bytes) -> str:
+def _policy(renderer: bytes, *, remote_images: bool = False) -> str:
     digest = base64.b64encode(
         hashlib.sha256(renderer).digest()
     ).decode("ascii")
@@ -107,7 +107,7 @@ def _policy(renderer: bytes) -> str:
         f"script-src 'sha256-{digest}'",
         "style-src 'unsafe-inline'",
         "connect-src 'none'",
-        "img-src 'none'",
+        "img-src https:" if remote_images else "img-src 'none'",
         "object-src 'none'",
         "frame-src 'none'",
         "worker-src 'none'",
@@ -121,16 +121,24 @@ def render_page(
     *,
     renderer: bytes,
     expected_sha256: str,
+    remote_images: bool = False,
 ) -> BoardPage:
     """Return deterministic UTF-8 HTML and its matching CSP."""
 
     if (
-        not isinstance(snapshot, BoardSnapshot)
+        type(remote_images) is not bool
+        or not isinstance(snapshot, BoardSnapshot)
         or type(snapshot.board_version) is not int
-        or snapshot.board_version != 1
         or not isinstance(snapshot.state, dict)
         or not isinstance(snapshot.board, (list, dict))
     ):
+        raise PageUnavailable("Unsupported page snapshot")
+
+    try:
+        actual_version = _current_version(snapshot.board)
+    except SnapshotConflict:
+        raise PageUnavailable("Unsupported page snapshot") from None
+    if snapshot.board_version != actual_version or (actual_version > 1 and snapshot.state):
         raise PageUnavailable("Unsupported page snapshot")
 
     executable = _verified_renderer(
@@ -150,10 +158,11 @@ def render_page(
         state=True,
     )
 
-    csp = _policy(executable)
+    csp = _policy(executable, remote_images=remote_images)
 
     escaped_policy = html.escape(csp, quote=True)
 
+    photo_marker = ' data-remote-images="1"' if remote_images else ""
     head = (
         '<!doctype html>\n'
         '<html lang="en">\n'
@@ -167,7 +176,7 @@ def render_page(
         '<title>GenUI board</title>\n'
         '</head>\n'
         '<body>\n'
-        '<div id="hb-standalone-root"></div>\n'
+        f'<div id="hb-standalone-root"{photo_marker}></div>\n'
     ).encode()
 
     document = b"".join((

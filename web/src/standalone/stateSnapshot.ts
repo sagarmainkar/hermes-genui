@@ -14,6 +14,12 @@ function objectValue(
     !Array.isArray(value);
 }
 
+/** Updated boards draw as local previews until identity migration is supported. */
+export function isEditedBoard(board: unknown): boolean {
+  return objectValue(board) && typeof board.version === "number" &&
+    Number.isSafeInteger(board.version) && board.version > 1;
+}
+
 export function readInitialBoardState(
   doc: Document,
   board: unknown,

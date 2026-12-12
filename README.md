@@ -424,19 +424,27 @@ GenUI also ships a self-contained renderer for external clients implementing the
 not a claim that Conduit or other dashboard apps already support it.
 
 - `GET /api/plugins/hermes-genui/blocks/{id}/page` uses the authenticated dashboard's effective profile.
-  It serves the current version-one board and saved state as UTF-8 HTML, marked `X-Hermes-GenUI-Page: 1`.
+  It serves the current board as UTF-8 HTML, marked `X-Hermes-GenUI-Page: 1`. Version-one boards include saved state.
+  Edited boards are view-and-try only: local controls work, but answers are not saved and chat actions are off.
+  Saved answers are not restored. Identity-aware persistence is a separate follow-up; historical-version requests
+  remain unsupported.
   Missing boards return 404; unsupported versions or conflicting snapshots return 409; unavailable assets
   or unsupported file APIs return 503. The server reader uses POSIX directory-descriptor and no-follow APIs.
   The snapshot uses bounded repeated observations, not a transaction across files.
 - The page embeds the renderer, styles and data; no runtime Node installation or CDN is needed.
-  Local controls work without a host bridge; external images, navigation and unavailable actions are restricted.
+  Local controls work without a host bridge. Photos are hidden by default. A compatible host can explicitly
+  request `?images=1` to permit HTTPS image loads only (other or repeated `images` values return 400).
+  The page still disallows direct navigation, downloads and other external resources.
   A compatible host may enable chat and saved-state operations through narrowly scoped `window.hermes` methods.
   Confirmed sends and drafts are reported as such; uncertain delivery is not automatically retried.
 - Standalone persistence records checklist ticks and confirmed form or table submissions. Unsent edits,
   tabs, sliders and filters stay local to the open page. Saves replace the whole small state object;
   the newest accepted save wins. Native board behavior and text fallback remain separate.
 - Hosts must enforce an opaque-origin script sandbox and block direct navigation, popups, downloads and
-  network access. Bind each permitted operation to the authenticated connection, profile, conversation,
+  network access except for explicitly requested HTTPS photos. Before requesting the opt-in, the host must
+  isolate image loads from dashboard credentials and cookies, suppress referrers, and enforce safe public
+  destinations (including DNS resolution and redirects). The page's HTTPS-only CSP is not an IP filter.
+  Bind each permitted operation to the authenticated connection, profile, conversation,
   board and document lifetime; independently check user activation and payloads, reject stale/replayed
   operations, and revoke access when the document owner changes. Do not expose credentials or general REST/IPC.
   The page's restrictive CSP is defense in depth, not a substitute for host enforcement.
@@ -453,7 +461,8 @@ not a claim that Conduit or other dashboard apps already support it.
 | Prepared ideas and pay links | Your configured web search, with a few plain words from the item (*birthday cake, flowers*) or a company's name (*Xfinity pay bill online*). Never mail text. |
 | The assistant's checks | Your **profile's model**: each check sends it the new mail, read through your own mail server. A cloud model means your mail goes to that provider. |
 | Refreshing a kept dashboard | Your **profile's model**: it gets the results of the recorded tool calls. |
-| Opening a standalone board page | The authenticated requesting client receives the stored board and saved state for the effective profile. No additional third-party request or model call is made by the page endpoint. |
+| Opening a standalone board page | The authenticated requesting client receives the stored current board and, for version one, saved state for the effective profile. No additional third-party request or model call is made by the page endpoint. Photos are hidden by default. |
+| Standalone photos (`?images=1`) | The requesting client loads the HTTPS photos referenced by the board directly, subject to its host's network safeguards. Photo providers may observe the client's IP address, requested URL and request timing. No new model call is made. |
 | Standalone host actions | The compatible host forwards authorized chat actions to the owning conversation and whole-state saves to the owning board. Existing chat/model privacy rules still apply. |
 
 **What stays local**, in your profile under `plugin-data/hermes-genui/`:

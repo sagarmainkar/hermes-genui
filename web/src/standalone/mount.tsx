@@ -7,7 +7,7 @@ import styles from "../styles";
 import { StandaloneBoard } from "./StandaloneBoard";
 import { createStateSaveCoordinator } from "./stateSaveCapability";
 import type { StateSaveCoordinator } from "./stateSaveCoordinator";
-import { readInitialBoardState } from "./stateSnapshot";
+import { isEditedBoard, readInitialBoardState } from "./stateSnapshot";
 import {
   createActionCoordinator,
   type ActionCoordinator,
@@ -31,13 +31,14 @@ function readCapability(doc: Document): unknown {
   }
 }
 
-function StandalonePage({ doc, data, target, onHeight, coordinator, persistence }: {
+function StandalonePage({ doc, data, target, onHeight, coordinator, persistence, remoteImages }: {
   doc: Document;
   data: unknown;
   target: HTMLElement;
   onHeight?: (height: number) => void;
   coordinator: ActionCoordinator;
   persistence: StateSaveCoordinator;
+  remoteImages: boolean;
 }) {
   useLayoutEffect(() => installStandaloneTheme(doc), [doc]);
   useLayoutEffect(() => {
@@ -45,6 +46,7 @@ function StandalonePage({ doc, data, target, onHeight, coordinator, persistence 
   }, [target, onHeight]);
   return <StandaloneBoard
     data={data}
+    remoteImages={remoteImages}
     coordinator={coordinator}
     persistence={persistence}
   />;
@@ -57,6 +59,8 @@ export function mountStandalonePage(
   const target = doc.getElementById("hb-standalone-root");
   if (!target || mounted.has(doc)) return null;
 
+  // The marker belongs to the producer-owned root, never model JSON or the bridge.
+  const remoteImages = target.getAttribute("data-remote-images") === "1";
   const payload = doc.getElementById("hb-standalone-data");
   let data: unknown = null;
 
@@ -81,7 +85,7 @@ export function mountStandalonePage(
   const root = createRoot(target);
   // Capture the document's host candidate once. Chat and
   // persistence independently inspect their allowed methods.
-  const candidate = readCapability(doc);
+  const candidate = isEditedBoard(data) ? undefined : readCapability(doc);
   const coordinator = createActionCoordinator(candidate);
   const persistence = createStateSaveCoordinator(
     readInitialBoardState(doc, data),
@@ -126,7 +130,7 @@ export function mountStandalonePage(
     root.render(
       <StandalonePage doc={doc} data={data}
         target={target} onHeight={onHeight}
-        coordinator={coordinator} persistence={persistence} />,
+        coordinator={coordinator} persistence={persistence} remoteImages={remoteImages} />,
     );
   } catch (error) {
     handle.unmount();

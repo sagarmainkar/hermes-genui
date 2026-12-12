@@ -1,6 +1,6 @@
 // The small pieces: heading, text, divider, badge, link, image and bar.
 import { useContext, useState } from "react";
-import { RenderCapabilities } from "../../core/renderCapabilities";
+import { RenderCapabilities, useRemoteImages } from "../../core/renderCapabilities";
 import { formatAmount, formatNumber } from "../../lib/format";
 import { Icon } from "../../lib/Icon";
 import { InlineText } from "../../lib/InlineText";
@@ -36,9 +36,9 @@ export function LinkLine({ text, url }: LinkBlock) {
 
 /** One photo with its caption. A photo that fails to load (a dead link, a hotlink block) takes its caption with it. */
 export function Picture({ url, caption }: ImageBlock) {
-  const { externalResources } = useContext(RenderCapabilities);
+  const remoteImages = useRemoteImages();
   const [failed, setFailed] = useState(false);
-  if (!externalResources) {
+  if (!remoteImages) {
     return (
       <div className="hb-text" role="note">
         {caption && <div>{caption}</div>}

@@ -402,3 +402,13 @@ def test_total_html_over_page_limit_is_refused(
 
     with pytest.raises(producer.PageUnavailable):
         produce(producer, snapshot, renderer)
+
+
+def test_edited_page_refuses_unmapped_state(producer):
+    board = {"version": 2, "blocks": [{"type": "text", "text": "New"}]}
+    for snapshot in (
+        snapshots.BoardSnapshot(board, {"0": [0]}, 2),
+        snapshots.BoardSnapshot(board, {}, 1),
+    ):
+        with pytest.raises(producer.PageUnavailable):
+            produce(producer, snapshot)

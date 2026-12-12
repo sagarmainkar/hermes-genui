@@ -40,10 +40,13 @@ Use /blocks/ to match the existing GenUI API namespace.
 The host retrieves the page through the authenticated
 dashboard connection belonging to the conversation.
 
-The page contains the board specification, board version,
-saved state, renderer and styles. The specification,
-version and saved state must represent one consistent
-snapshot.
+The page contains the current board specification, board version,
+renderer and styles. Version-one boards include saved state.
+Edited boards are view-and-try only: local controls work, but answers are
+not restored or saved, and chat actions are off. A short notice explains
+these restrictions. Identity-aware persistence is a separate follow-up.
+Historical-version retrieval remains outside this page API.
+The snapshot is a bounded repeated observation, not a transaction.
 
 - HTTP 200: self-contained UTF-8 HTML.
 - HTTP 404: unknown or malformed board ID.
@@ -172,7 +175,14 @@ generic HTML previews.
 
 - Opaque origin without same-origin privileges.
 - Bundled scripts, styles and permitted inline assets only.
-- No external resource loading or network access.
+- No external resource loading or network access by default.
+- A host may request `?images=1` on the page endpoint to allow HTTPS photos only.
+  Other values and duplicate image options are rejected. This does not grant
+  navigation, downloads, fetch, scripts, fonts, frames or other network access.
+  Before opting in, the host must isolate image traffic from credentials and
+  cookies, suppress referrers, and enforce public-only destinations including
+  DNS results and redirects. CSP alone cannot enforce those destination rules.
+  The client makes image requests; providers may see its IP, URL and timing.
 - No cookies, browser storage or dashboard credentials.
 - No unrestricted REST, RPC or Electron IPC.
 - No nested frames, workers or external form submission.
@@ -253,9 +263,10 @@ Prioritize drawing and existing interactive controls.
 
 Confirm coverage against the existing renderer registry.
 
-Remote images, history, linked and living boards,
-kept-dashboard management, clipboard and export actions
-can be considered separately.
+Remote photos are optional as described in section 6; hidden galleries show a
+short notice. Edited boards support current-content previews; history, linked-board navigation,
+full living-board persistence, kept-dashboard management,
+clipboard and export actions can be considered separately.
 
 Omit or clearly identify unavailable actions rather than
 showing controls that appear to work but do nothing.

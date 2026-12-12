@@ -260,10 +260,10 @@ function installLinkOpener(doc, open) {
 }
 
 // src/host/BlockTag.tsx
-import { useContext as useContext47, useEffect as useEffect15, useLayoutEffect as useLayoutEffect14, useReducer as useReducer3, useRef as useRef28, useState as useState39 } from "react";
+import { useContext as useContext46, useEffect as useEffect15, useLayoutEffect as useLayoutEffect14, useReducer as useReducer3, useRef as useRef28, useState as useState39 } from "react";
 
 // src/core/Blocks.tsx
-import { Component as ReactComponent, Fragment as Fragment32, useContext as useContext44, useEffect as useEffect12, useRef as useRef26 } from "react";
+import { Component as ReactComponent, Fragment as Fragment32, useContext as useContext43, useEffect as useEffect12, useRef as useRef26 } from "react";
 
 // src/host/wheel.ts
 var LINE = 16;
@@ -334,16 +334,20 @@ function useSetWalk() {
 }
 
 // src/blocks/actions/Actions.tsx
-import { useContext as useContext2 } from "react";
+import { useContext as useContext3 } from "react";
 
 // src/core/renderCapabilities.ts
-import { createContext as createContext3 } from "react";
+import { createContext as createContext3, useContext as useContext2 } from "react";
 var RenderCapabilities = createContext3({
   externalResources: true,
   trackerManagement: true,
   chatActions: true,
   completeDraftedForms: true
 });
+function useRemoteImages() {
+  const { remoteImages, externalResources } = useContext2(RenderCapabilities);
+  return remoteImages ?? externalResources;
+}
 
 // src/lib/Icon.tsx
 import { jsx as jsx2 } from "react/jsx-runtime";
@@ -401,16 +405,16 @@ function Icon({ name, size = 16, stroke = 2 }) {
 // src/blocks/actions/Actions.tsx
 import { jsx as jsx3, jsxs } from "react/jsx-runtime";
 function Actions({ items }) {
-  const { send } = useContext2(BlockActions);
-  const { chatActions } = useContext2(RenderCapabilities);
+  const { send } = useContext3(BlockActions);
+  const { chatActions } = useContext3(RenderCapabilities);
   return /* @__PURE__ */ jsx3("div", { className: "hb-actions", children: items.map((a, i) => /* @__PURE__ */ jsxs("button", { type: "button", className: "hb-pill", title: chatActions ? a.run : "No chat here.", disabled: !chatActions, onClick: chatActions ? () => send(a.run) : void 0, children: [
     /* @__PURE__ */ jsx3(Icon, { name: "spark", size: 14, stroke: 2.2 }),
     a.label
   ] }, i)) });
 }
 function Button({ label: label2, run, url }) {
-  const { send } = useContext2(BlockActions);
-  const { externalResources, chatActions } = useContext2(RenderCapabilities);
+  const { send } = useContext3(BlockActions);
+  const { externalResources, chatActions } = useContext3(RenderCapabilities);
   if (run) {
     return /* @__PURE__ */ jsx3("div", { className: "hb-actions", children: /* @__PURE__ */ jsxs("button", { type: "button", className: "hb-pill", title: chatActions ? run : "No chat here.", disabled: !chatActions, onClick: chatActions ? () => send(run) : void 0, children: [
       /* @__PURE__ */ jsx3(Icon, { name: "spark", size: 14, stroke: 2.2 }),
@@ -459,7 +463,7 @@ function readButton(raw, here) {
 }
 
 // src/blocks/atoms/Atoms.tsx
-import { useContext as useContext3, useState as useState2 } from "react";
+import { useContext as useContext4, useState as useState2 } from "react";
 
 // src/lib/locale.ts
 function userLocale() {
@@ -543,7 +547,7 @@ function Badge({ text, tone: tone4 }) {
   return /* @__PURE__ */ jsx5("div", { className: "hb-badge", children: /* @__PURE__ */ jsx5("span", { className: `hb-chip hb-chip-${tone4 ?? "plain"}`, children: text }) });
 }
 function LinkLine({ text, url }) {
-  const { externalResources } = useContext3(RenderCapabilities);
+  const { externalResources } = useContext4(RenderCapabilities);
   if (!externalResources) {
     return /* @__PURE__ */ jsxs2("div", { className: "hb-text", role: "note", children: [
       text,
@@ -556,9 +560,9 @@ function LinkLine({ text, url }) {
   ] }) });
 }
 function Picture({ url, caption: caption2 }) {
-  const { externalResources } = useContext3(RenderCapabilities);
+  const remoteImages = useRemoteImages();
   const [failed, setFailed] = useState2(false);
-  if (!externalResources) {
+  if (!remoteImages) {
     return /* @__PURE__ */ jsxs2("div", { className: "hb-text", role: "note", children: [
       caption2 && /* @__PURE__ */ jsx5("div", { children: caption2 }),
       "Image unavailable in this view."
@@ -646,7 +650,7 @@ function readBar(raw, here) {
 import { useMemo as useMemo7 } from "react";
 
 // src/core/blockState.ts
-import { createContext as createContext4, useContext as useContext4, useEffect, useRef, useState as useState3 } from "react";
+import { createContext as createContext4, useContext as useContext5, useEffect, useRef, useState as useState3 } from "react";
 
 // src/core/living-identity.ts
 var POSITIONAL_PATH = /^\d+(?:\.[A-Za-z_]+(?:\.\d+)*)*$/;
@@ -1247,11 +1251,11 @@ var BoardMemory = createContext4(null);
 var BoardMemoryPanel = createContext4("");
 var BoardPersistence = createContext4(null);
 function useStoredValue(spec) {
-  const { rest, blockId } = useContext4(BlockActions);
-  const chain = useContext4(BlockSlot);
-  const memory = useContext4(BoardMemory);
-  const persistence = useContext4(BoardPersistence);
-  const panel = useContext4(BoardMemoryPanel);
+  const { rest, blockId } = useContext5(BlockActions);
+  const chain = useContext5(BlockSlot);
+  const memory = useContext5(BoardMemory);
+  const persistence = useContext5(BoardPersistence);
+  const panel = useContext5(BoardMemoryPanel);
   const memoryKey = chain === null ? null : JSON.stringify([panel, chain, spec.field ?? ""]);
   const living2 = blockId !== void 0 && chain !== null && isLiving(blockId);
   const idKey = chain === null ? null : `${chain}${spec.field ?? ""}`;
@@ -1985,7 +1989,7 @@ function tryParse(formula) {
 }
 
 // src/blocks/chart/Chart.tsx
-import { useContext as useContext15, useId, useMemo as useMemo6, useRef as useRef9, useState as useState13 } from "react";
+import { useContext as useContext16, useId, useMemo as useMemo6, useRef as useRef9, useState as useState13 } from "react";
 
 // src/core/info/context.ts
 import { createContext as createContext5 } from "react";
@@ -2413,23 +2417,23 @@ function pickKeys(n, at2, pick, rows = false, activate) {
 }
 
 // src/blocks/chart/ChartTip.tsx
-import { useContext as useContext9, useLayoutEffect as useLayoutEffect3, useRef as useRef3, useState as useState7 } from "react";
+import { useContext as useContext10, useLayoutEffect as useLayoutEffect3, useRef as useRef3, useState as useState7 } from "react";
 
 // src/blocks/chart/PointDetail.tsx
-import { createContext as createContext8, useContext as useContext8, useState as useState6 } from "react";
+import { createContext as createContext8, useContext as useContext9, useState as useState6 } from "react";
 
 // src/blocks/chart/ChartDetail.tsx
-import { useContext as useContext7, useEffect as useEffect2, useMemo as useMemo2, useRef as useRef2 } from "react";
+import { useContext as useContext8, useEffect as useEffect2, useMemo as useMemo2, useRef as useRef2 } from "react";
 
 // src/core/boardAlign.tsx
-import { createContext as createContext6, useContext as useContext5 } from "react";
+import { createContext as createContext6, useContext as useContext6 } from "react";
 import { jsx as jsx6 } from "react/jsx-runtime";
 var AlignScope = createContext6({ board: void 0, text: void 0 });
 function BoardAlign({ board, text, children }) {
   return /* @__PURE__ */ jsx6(AlignScope.Provider, { value: { board, text }, children });
 }
 function useBoardAlign() {
-  return useContext5(AlignScope);
+  return useContext6(AlignScope);
 }
 
 // src/core/info/arrange.ts
@@ -2516,7 +2520,7 @@ function isFacts(b) {
 
 // src/core/info/DetailStateBoundary.tsx
 import {
-  useContext as useContext6,
+  useContext as useContext7,
   useLayoutEffect as useLayoutEffect2,
   useState as useState5
 } from "react";
@@ -2590,13 +2594,13 @@ import { jsx as jsx7 } from "react/jsx-runtime";
 function DetailStateBoundary({
   children
 }) {
-  const standalone = useContext6(BoardMemory) !== null;
+  const standalone = useContext7(BoardMemory) !== null;
   return /* @__PURE__ */ jsx7(InInfo.Provider, { value: true, children: standalone ? /* @__PURE__ */ jsx7(StandaloneDetailState, { children }) : children });
 }
 function StandaloneDetailState({
   children
 }) {
-  const parent = useContext6(TableSubmissions);
+  const parent = useContext7(TableSubmissions);
   const [memory] = useState5(() => /* @__PURE__ */ new Map());
   const [submissions] = useState5(
     () => new TableSubmissionLifetime(
@@ -2657,11 +2661,11 @@ var STOPS = 'a[href], button:not([disabled]), input:not([disabled]), select:not(
 function ChartDetail({ detail, onClose, info, ask }) {
   const close = useRef2(null);
   const dialog = useRef2(null);
-  const draw = useContext7(DrawBlocks);
-  const caps = useContext7(HostCapsContext);
+  const draw = useContext8(DrawBlocks);
+  const caps = useContext8(HostCapsContext);
   const shown = useMemo2(() => info ? showable(info, caps) : void 0, [info, caps]);
-  const { fill, canFill } = useContext7(BlockActions);
-  const { chatActions } = useContext7(RenderCapabilities);
+  const { fill, canFill } = useContext8(BlockActions);
+  const { chatActions } = useContext8(RenderCapabilities);
   const layer = useRef2(0);
   useEffect2(() => {
     const id = pushLayer();
@@ -2783,7 +2787,7 @@ function recordNames(blocks) {
   return find(blocks) ?? { names: [], total: 0 };
 }
 function PointDetail({ detail, onClose }) {
-  const live = useContext8(PointInfo);
+  const live = useContext9(PointInfo);
   const [pointInfo] = useState6(live);
   const key = detail.x;
   const info = pointInfo && key !== void 0 && Object.hasOwn(pointInfo, key) ? pointInfo[key] : void 0;
@@ -2808,8 +2812,8 @@ function ChartTip({ tip }) {
   const [kept, setKept] = useState7(tip);
   if (tip && tip !== kept) setKept(tip);
   const shown = tip ?? kept;
-  const pointInfo = useContext9(PointInfo);
-  const inInfo = useContext9(InInfo);
+  const pointInfo = useContext10(PointInfo);
+  const inInfo = useContext10(InInfo);
   const more = !inInfo && !!pointInfo && shown?.key !== void 0 && Object.hasOwn(pointInfo, shown.key);
   useLayoutEffect3(() => {
     const el = card.current;
@@ -3074,7 +3078,7 @@ function Area({ bands, layout, colour }) {
 }
 
 // src/blocks/chart/HBarChart.tsx
-import { Fragment as Fragment3, useContext as useContext10, useRef as useRef4, useState as useState8 } from "react";
+import { Fragment as Fragment3, useContext as useContext11, useRef as useRef4, useState as useState8 } from "react";
 
 // src/blocks/chart/hbarLayout.ts
 function hbarSpan(spec) {
@@ -3095,7 +3099,7 @@ function HBarChart({ spec }) {
   const [tip, setTip] = useState8(null);
   const [picked, setPicked] = useState8(null);
   const [drill, setDrill] = useState8(null);
-  const inInfo = useContext10(InInfo);
+  const inInfo = useContext11(InInfo);
   const box = useRef4(null);
   const grid = useRef4(null);
   const tracks = useRef4([]);
@@ -3620,7 +3624,7 @@ function treemapLayout(spec, W) {
 }
 
 // src/blocks/chart/StatFrame.tsx
-import { useContext as useContext11, useMemo as useMemo3, useRef as useRef5, useState as useState9 } from "react";
+import { useContext as useContext12, useMemo as useMemo3, useRef as useRef5, useState as useState9 } from "react";
 import { Fragment as Fragment5, jsx as jsx16, jsxs as jsxs10 } from "react/jsx-runtime";
 function useStatFrame(spec, build) {
   const plot = useRef5(null);
@@ -3628,7 +3632,7 @@ function useStatFrame(spec, build) {
   const width = useWidth(plot);
   const [hover, setHover] = useState9(null);
   const [drill, setDrill] = useState9(null);
-  const inInfo = useContext11(InInfo);
+  const inInfo = useContext12(InInfo);
   const down = useRef5(null);
   const p = useMemo3(() => build(width), [spec, width]);
   const at2 = (e) => {
@@ -4392,7 +4396,7 @@ function Treemap({ spec }) {
 }
 
 // src/blocks/chart/PieChart.tsx
-import { useContext as useContext12, useRef as useRef6, useState as useState10 } from "react";
+import { useContext as useContext13, useRef as useRef6, useState as useState10 } from "react";
 import { Fragment as Fragment6, jsx as jsx26, jsxs as jsxs20 } from "react/jsx-runtime";
 var BOX = 168;
 var C = BOX / 2;
@@ -4424,7 +4428,7 @@ function PieChart({ spec }) {
   const [picked, setPicked] = useState10(null);
   const [tip, setTip] = useState10(null);
   const [drill, setDrill] = useState10(null);
-  const inInfo = useContext12(InInfo);
+  const inInfo = useContext13(InInfo);
   const svg = useRef6(null);
   const box = spec.height ?? BOX;
   const scale = box / BOX;
@@ -4545,7 +4549,7 @@ function PieChart({ spec }) {
 }
 
 // src/blocks/chart/ScatterChart.tsx
-import { useContext as useContext13, useMemo as useMemo4, useRef as useRef7, useState as useState11 } from "react";
+import { useContext as useContext14, useMemo as useMemo4, useRef as useRef7, useState as useState11 } from "react";
 import { Fragment as Fragment7, jsx as jsx27, jsxs as jsxs21 } from "react/jsx-runtime";
 var PICK_RADIUS = 28;
 function ScatterChart({ spec }) {
@@ -4554,7 +4558,7 @@ function ScatterChart({ spec }) {
   const width = useWidth(plot);
   const [hover, setHover] = useState11(null);
   const [drill, setDrill] = useState11(null);
-  const inInfo = useContext13(InInfo);
+  const inInfo = useContext14(InInfo);
   const down = useRef7(null);
   const scales = useMemo4(() => chartScales(spec, null), [spec]);
   const layout = useMemo4(() => scatterLayout(spec, width, scales), [spec, width, scales]);
@@ -4685,7 +4689,7 @@ function nameOf(spec, layout) {
 }
 
 // src/blocks/chart/WaterfallChart.tsx
-import { useContext as useContext14, useMemo as useMemo5, useRef as useRef8, useState as useState12 } from "react";
+import { useContext as useContext15, useMemo as useMemo5, useRef as useRef8, useState as useState12 } from "react";
 import { Fragment as Fragment8, jsx as jsx28, jsxs as jsxs22 } from "react/jsx-runtime";
 function WaterfallChart({ spec }) {
   const plot = useRef8(null);
@@ -4693,7 +4697,7 @@ function WaterfallChart({ spec }) {
   const width = useWidth(plot);
   const [hover, setHover] = useState12(null);
   const [drill, setDrill] = useState12(null);
-  const inInfo = useContext14(InInfo);
+  const inInfo = useContext15(InInfo);
   const down = useRef8(null);
   const layout = useMemo5(() => waterfallLayout(spec, width), [spec, width]);
   const tip = hover === null || !layout.bars[hover] ? null : { ...waterfallTip(spec, hover, layout), key: String(spec.x[hover]) };
@@ -4875,7 +4879,7 @@ function XYChart({ spec }) {
   const [hover, setHover] = useState13(null);
   const [drill, setDrill] = useState13(null);
   const down = useRef9(null);
-  const inInfo = useContext15(InInfo);
+  const inInfo = useContext16(InInfo);
   const gid = useId().replace(/[^a-zA-Z0-9]/g, "");
   const n = spec.x.length;
   const piled = spec.type === "stacked" || spec.type === "area";
@@ -5171,13 +5175,13 @@ function niceStep(rough) {
 }
 
 // src/blocks/calendar/Calendar.tsx
-import { useContext as useContext22 } from "react";
+import { useContext as useContext23 } from "react";
 
 // src/core/info/ItemPeek.tsx
 import {
   createContext as createContext9,
   useCallback as useCallback2,
-  useContext as useContext16,
+  useContext as useContext17,
   useId as useId2,
   useLayoutEffect as useLayoutEffect4,
   useState as useState14
@@ -5195,7 +5199,7 @@ function StripPeeks({ has, inline = false, children }) {
   ] });
 }
 function ItemPeek({ peek }) {
-  const hand = useContext16(PeekHost);
+  const hand = useContext17(PeekHost);
   const owner = useId2();
   useLayoutEffect4(() => {
     hand?.(owner, peek);
@@ -5206,13 +5210,13 @@ function ItemPeek({ peek }) {
 }
 
 // src/core/info/useInfo.tsx
-import { useContext as useContext21, useLayoutEffect as useLayoutEffect8, useRef as useRef13 } from "react";
+import { useContext as useContext22, useLayoutEffect as useLayoutEffect8, useRef as useRef13 } from "react";
 
 // src/core/info/InfoBoard.tsx
 import {
   createContext as createContext10,
   useCallback as useCallback3,
-  useContext as useContext17,
+  useContext as useContext18,
   useLayoutEffect as useLayoutEffect5,
   useMemo as useMemo8,
   useReducer,
@@ -5322,31 +5326,26 @@ function InfoMark({ title, expanded, onToggle, ref }) {
 }
 
 // src/core/info/InfoPeek.tsx
-import { useContext as useContext20, useEffect as useEffect4, useLayoutEffect as useLayoutEffect7, useRef as useRef12 } from "react";
+import { useContext as useContext21, useEffect as useEffect4, useLayoutEffect as useLayoutEffect7, useRef as useRef12 } from "react";
 
 // src/core/info/InfoContent.tsx
-import { useContext as useContext19, useMemo as useMemo9 } from "react";
+import { useContext as useContext20, useMemo as useMemo9 } from "react";
 
 // src/core/info/Collage.tsx
 import { useCallback as useCallback4, useLayoutEffect as useLayoutEffect6, useRef as useRef11, useState as useState17 } from "react";
 
 // src/blocks/images/Images.tsx
-import { useContext as useContext18, useEffect as useEffect3, useState as useState16 } from "react";
+import { useContext as useContext19, useEffect as useEffect3, useState as useState16 } from "react";
 import { Fragment as Fragment10, jsx as jsx34, jsxs as jsxs27 } from "react/jsx-runtime";
 var GRID_FROM = 4;
 function Images({ block }) {
-  const { externalResources } = useContext18(RenderCapabilities);
+  const remoteImages = useRemoteImages();
   const [failed, setFailed] = useState16(/* @__PURE__ */ new Set());
   const [open, setOpen] = useState16(null);
-  if (!externalResources) {
+  if (!remoteImages) {
     return /* @__PURE__ */ jsxs27("div", { className: "hb-text", role: "note", children: [
-      block.title && /* @__PURE__ */ jsx34("div", { children: block.title }),
-      "Images unavailable in this view.",
-      block.images.map((photo, i) => /* @__PURE__ */ jsxs27("div", { children: [
-        photo.caption,
-        photo.caption && photo.source ? " \u2014 " : "",
-        photo.source
-      ] }, i))
+      block.title ? `${block.title} \u2014 ` : "",
+      "Photos hidden"
     ] });
   }
   const shown = block.images.map((photo, i) => ({ photo, i })).filter(({ photo }) => !failed.has(photo.url));
@@ -5371,7 +5370,8 @@ function Images({ block }) {
 }
 function PhotoCard({ photo: p, grid, id, onOpen, onFail }) {
   const details2 = useInfo({ info: p.info, title: p.infoTitle ?? p.caption ?? "Photo", id });
-  const download = /* @__PURE__ */ jsx34(
+  const { externalResources } = useContext19(RenderCapabilities);
+  const download = externalResources ? /* @__PURE__ */ jsx34(
     "a",
     {
       className: "hb-photo-download",
@@ -5381,7 +5381,7 @@ function PhotoCard({ photo: p, grid, id, onOpen, onFail }) {
       onClick: (e) => e.stopPropagation(),
       children: /* @__PURE__ */ jsx34("span", { "aria-hidden": "true", children: "\u2193" })
     }
-  );
+  ) : null;
   const picture = /* @__PURE__ */ jsx34("img", { src: p.url, alt: p.caption ?? "", loading: "lazy", referrerPolicy: "no-referrer", onError: onFail });
   const words = /* @__PURE__ */ jsxs27(Fragment10, { children: [
     p.caption && /* @__PURE__ */ jsx34("span", { className: "hb-photo-caption", children: p.caption }),
@@ -5528,8 +5528,8 @@ function InfoHead({ title, meta: meta2, onClose, titleId, titleRef }) {
 // src/core/info/InfoContent.tsx
 import { Fragment as Fragment11, jsx as jsx37, jsxs as jsxs30 } from "react/jsx-runtime";
 function InfoContent({ title, meta: meta2, info, compact, onClose, titleId, titleRef }) {
-  const draw = useContext19(DrawBlocks);
-  const caps = useContext19(HostCapsContext);
+  const draw = useContext20(DrawBlocks);
+  const caps = useContext20(HostCapsContext);
   const { collage, captions, facts, factsAt, body, actions } = useMemo9(() => arrangeInfo(info, caps), [info, caps]);
   const drawn2 = draw ? draw([...body, ...actions]) : [];
   const split = factsAt ?? body.length;
@@ -5557,7 +5557,7 @@ import { jsx as jsx38, jsxs as jsxs31 } from "react/jsx-runtime";
 var NOTCH_MARGIN = 14;
 function InfoPeek({ title, meta: meta2, info, onClose }) {
   const root = useRef12(null);
-  const anchor = useContext20(InfoBoardContext)?.open?.anchor;
+  const anchor = useContext21(InfoBoardContext)?.open?.anchor;
   const mark = useRef12(anchor);
   mark.current = anchor;
   const place2 = () => {
@@ -5615,10 +5615,10 @@ import { jsx as jsx39 } from "react/jsx-runtime";
 var NOTHING = { has: false, mark: null, peek: null, open: () => {
 } };
 function useInfo({ info, title, meta: meta2, id }) {
-  const inInfo = useContext21(InInfo);
-  const draw = useContext21(DrawBlocks);
-  const slot = useContext21(BlockSlot);
-  const board = useContext21(InfoBoardContext);
+  const inInfo = useContext22(InInfo);
+  const draw = useContext22(DrawBlocks);
+  const slot = useContext22(BlockSlot);
+  const board = useContext22(InfoBoardContext);
   const markRef = useRef13(null);
   const key = `${slot ?? ""}#${id}`;
   const prevMark = useRef13(void 0);
@@ -5692,8 +5692,8 @@ function Event({ event: e, id }) {
   ] });
 }
 function Calendar({ date, title, events, week, ask }) {
-  const { fill } = useContext22(BlockActions);
-  const { chatActions } = useContext22(RenderCapabilities);
+  const { fill } = useContext23(BlockActions);
+  const { chatActions } = useContext23(RenderCapabilities);
   const now = /* @__PURE__ */ new Date();
   const day = parts(date);
   const next = nextEvent(events, date, now);
@@ -5903,7 +5903,7 @@ function readCalendar(raw, here, depth, readChild) {
 }
 
 // src/blocks/calendar_add/CalendarAdd.tsx
-import { useContext as useContext23 } from "react";
+import { useContext as useContext24 } from "react";
 
 // src/lib/csv.ts
 function csvCell(value) {
@@ -6334,7 +6334,7 @@ function fileName(title) {
   return `${title.replace(/[\\/:*?"<>|\u0000-\u001f]/g, "-").trim() || "event"}.ics`;
 }
 function CalendarAdd(block) {
-  const { openOutside } = useContext23(HostCapsContext);
+  const { openOutside } = useContext24(HostCapsContext);
   if (!openOutside) return null;
   const ev = { type: "calendar_add", ...block };
   const save = () => {
@@ -6395,7 +6395,7 @@ function endsBefore(start, end) {
 }
 
 // src/blocks/person/Person.tsx
-import { useContext as useContext24, useState as useState18 } from "react";
+import { useContext as useContext25, useState as useState18 } from "react";
 import { jsx as jsx42, jsxs as jsxs34 } from "react/jsx-runtime";
 function initialsOf(name) {
   const words = name.trim().split(/\s+/).filter(Boolean);
@@ -6404,7 +6404,7 @@ function initialsOf(name) {
   return (first + last).toLocaleUpperCase();
 }
 function Person({ name, role, image, url }) {
-  const { remoteImages, openOutside } = useContext24(HostCapsContext);
+  const { remoteImages, openOutside } = useContext25(HostCapsContext);
   const [failed, setFailed] = useState18(false);
   const photo = image && remoteImages && !failed;
   return /* @__PURE__ */ jsxs34("div", { className: "hb-person", children: [
@@ -6432,14 +6432,14 @@ function readPerson(raw, here) {
 }
 
 // src/blocks/quote/Quote.tsx
-import { useContext as useContext25 } from "react";
+import { useContext as useContext26 } from "react";
 import { Fragment as Fragment13, jsx as jsx43, jsxs as jsxs35 } from "react/jsx-runtime";
 var STAR_COUNT = 5;
 function ratingLabel(rating) {
   return `Rated ${Math.round(rating * 10) / 10} of ${STAR_COUNT}`;
 }
 function Quote({ text, source, author, rating, url }) {
-  const { openOutside } = useContext25(HostCapsContext);
+  const { openOutside } = useContext26(HostCapsContext);
   const from = url && openOutside ? /* @__PURE__ */ jsx43("a", { href: url, target: "_blank", rel: "noreferrer", children: source }) : source;
   return /* @__PURE__ */ jsxs35("figure", { className: "hb-quote", children: [
     /* @__PURE__ */ jsx43("blockquote", { className: "hb-quote-text", children: `\u201C${text}\u201D` }),
@@ -6499,7 +6499,7 @@ function Callout({ tone: tone4, title, text }) {
 }
 
 // src/blocks/upnext/UpNext.tsx
-import { useContext as useContext26 } from "react";
+import { useContext as useContext27 } from "react";
 
 // src/lib/EventArt.tsx
 import { useId as useId3 } from "react";
@@ -6721,8 +6721,8 @@ var dayOf2 = (iso) => {
   return new Date(y, m - 1, d);
 };
 function Card({ item, compact, id }) {
-  const { fill } = useContext26(BlockActions);
-  const { chatActions } = useContext26(RenderCapabilities);
+  const { fill } = useContext27(BlockActions);
+  const { chatActions } = useContext27(RenderCapabilities);
   const details2 = useInfo({ info: item.info, title: item.infoTitle ?? item.title, meta: item.time ?? item.amount, id });
   const day = dayOf2(item.date);
   const card = /* @__PURE__ */ jsxs38(
@@ -6864,7 +6864,7 @@ function readWeather(raw, here) {
 }
 
 // src/blocks/widget/Widget.tsx
-import { Fragment as Fragment17, useContext as useContext29, useId as useId4, useMemo as useMemo11, useState as useState21 } from "react";
+import { Fragment as Fragment17, useContext as useContext30, useId as useId4, useMemo as useMemo11, useState as useState21 } from "react";
 
 // src/blocks/kpis/Kpis.tsx
 import { Fragment as Fragment15, jsx as jsx48, jsxs as jsxs40 } from "react/jsx-runtime";
@@ -6947,10 +6947,10 @@ function round(n) {
 }
 
 // src/blocks/source/Source.tsx
-import { useContext as useContext27 } from "react";
+import { useContext as useContext28 } from "react";
 import { jsx as jsx49, jsxs as jsxs41 } from "react/jsx-runtime";
 function Row({ item, index }) {
-  const { externalResources } = useContext27(RenderCapabilities);
+  const { externalResources } = useContext28(RenderCapabilities);
   const name = item.url && externalResources ? /* @__PURE__ */ jsx49("a", { href: item.url, target: "_blank", rel: "noreferrer", children: item.label }) : /* @__PURE__ */ jsxs41("span", { children: [
     item.label,
     item.url && !externalResources ? " (link unavailable)" : ""
@@ -6967,7 +6967,7 @@ function Row({ item, index }) {
   ] });
 }
 function Source({ text, url, title, items }) {
-  const { externalResources } = useContext27(RenderCapabilities);
+  const { externalResources } = useContext28(RenderCapabilities);
   if (items?.length) {
     return /* @__PURE__ */ jsxs41("div", { className: "hb-source hb-source-list", children: [
       title && /* @__PURE__ */ jsx49("div", { className: "hb-source-head", children: title }),
@@ -6989,7 +6989,7 @@ function Source({ text, url, title, items }) {
 import { useState as useState20 } from "react";
 
 // src/blocks/table/StructuredTable.tsx
-import { useContext as useContext28, useMemo as useMemo10, useRef as useRef14, useState as useState19, useSyncExternalStore } from "react";
+import { useContext as useContext29, useMemo as useMemo10, useRef as useRef14, useState as useState19, useSyncExternalStore } from "react";
 
 // src/blocks/table/sort.ts
 var GAP2 = "\u2013";
@@ -7387,8 +7387,8 @@ function StructuredTable(table) {
     interactive,
     path
   } = table;
-  const submissions = useContext28(TableSubmissions);
-  const persistence = useContext28(BoardPersistence);
+  const submissions = useContext29(TableSubmissions);
+  const persistence = useContext29(BoardPersistence);
   const submissionPath = submissions !== null && interactive && typeof path === "string" && path.length > 0 ? path : null;
   const localRecord = useSyncExternalStore(
     submissions?.subscribe ?? subscribeNoTableSubmissions,
@@ -7405,8 +7405,8 @@ function StructuredTable(table) {
   const [picked, setPicked] = useState19([]);
   const [answer, setAnswer] = useState19(null);
   const taps = useRef14(0);
-  const { send } = useContext28(BlockActions);
-  const { chatActions } = useContext28(RenderCapabilities);
+  const { send } = useContext29(BlockActions);
+  const { chatActions } = useContext29(RenderCapabilities);
   const live = livePicks(rows, columns, picked);
   if (live.length !== picked.length) setPicked(live);
   const searching = filterable || interactive;
@@ -7548,7 +7548,7 @@ function cellClass(align2, sticky) {
   return classes.length ? classes.join(" ") : void 0;
 }
 function TableRow({ row, rows, columns, id, first, span, sticky, pick, previouslySent }) {
-  const { externalResources } = useContext28(RenderCapabilities);
+  const { externalResources } = useContext29(RenderCapabilities);
   const details2 = useInfo({ info: row.info, title: row.infoTitle ?? first, id });
   const tap = (e) => {
     if (e.target.closest("a, button, input, .hb-pick")) return;
@@ -9005,15 +9005,16 @@ function Widget({ block }) {
   return /* @__PURE__ */ jsx52(WidgetState, { block }, block.id);
 }
 function WidgetState({ block }) {
-  const { fill } = useContext29(BlockActions);
-  const { externalResources, chatActions } = useContext29(RenderCapabilities);
+  const { fill } = useContext30(BlockActions);
+  const { chatActions } = useContext30(RenderCapabilities);
+  const remoteImages = useRemoteImages();
   const uid = `hb-widget-${useId4().replace(/[^A-Za-z0-9_-]/g, "")}`;
   const [values, setValues] = useState21(() => initialState(block.state));
   const computed = useMemo11(() => evaluateComputed(block.computed, { data: block.data, state: values }), [block, values]);
   const resolve = (name) => Object.hasOwn(block.computed, name) ? { value: computed.values[name], error: computed.errors[name] ?? null } : void 0;
   const context = {
     block,
-    externalResources,
+    remoteImages,
     chatActions,
     values,
     computed: computed.values,
@@ -9070,7 +9071,7 @@ function drawNode(node, context, item, path) {
     case "divider":
       return /* @__PURE__ */ jsx52("div", { className: "hb-divider", role: "separator" });
     case "image":
-      if (!context.externalResources) {
+      if (!context.remoteImages) {
         return /* @__PURE__ */ jsxs44("div", { className: "hb-widget-note", role: "note", children: [
           node.alt,
           " (image unavailable)"
@@ -9272,7 +9273,7 @@ function readCallout(raw, here) {
 }
 
 // src/blocks/cards/Cards.tsx
-import { useContext as useContext30 } from "react";
+import { useContext as useContext31 } from "react";
 import { Fragment as Fragment19, jsx as jsx53, jsxs as jsxs45 } from "react/jsx-runtime";
 var STATUS_TONE = { active: "good", done: "good", parked: "warn", archived: "neutral" };
 var RING_STROKE = {
@@ -9303,8 +9304,8 @@ function Shelf({ shelf, layout, path }) {
   ] });
 }
 function Card2({ card, layout, id }) {
-  const { send } = useContext30(BlockActions);
-  const { chatActions, externalResources } = useContext30(RenderCapabilities);
+  const { send } = useContext31(BlockActions);
+  const { chatActions, externalResources } = useContext31(RenderCapabilities);
   const details2 = useInfo({ info: card.info, title: card.infoTitle ?? card.title, id });
   const tap = details2.has ? (e) => {
     if (!e.target.closest("a, button")) details2.open();
@@ -9648,14 +9649,14 @@ function readAction2(v) {
 }
 
 // src/blocks/tasks/Tasks.tsx
-import { useContext as useContext31 } from "react";
+import { useContext as useContext32 } from "react";
 import { Fragment as Fragment20, jsx as jsx54, jsxs as jsxs46 } from "react/jsx-runtime";
 var GLYPH = { todo: "\u25CB", doing: "\u25D0", blocked: "\u2715", done: "\u25CF" };
 var STATUS_TONE2 = { todo: "neutral", doing: "good", blocked: "bad", done: "good" };
 var PRIORITY_TONE = { low: "neutral", med: "warn", high: "bad" };
 function Tasks({ items, title }) {
-  const { send } = useContext31(BlockActions);
-  const { chatActions } = useContext31(RenderCapabilities);
+  const { send } = useContext32(BlockActions);
+  const { chatActions } = useContext32(RenderCapabilities);
   return /* @__PURE__ */ jsxs46("figure", { className: "hb-tasks", children: [
     title && /* @__PURE__ */ jsx54("figcaption", { className: "hb-chart-title", children: title }),
     /* @__PURE__ */ jsx54("ul", { className: "hb-task-list", children: items.map((task, i) => /* @__PURE__ */ jsx54(Task, { task, id: `items.${i}`, onRun: chatActions && task.run ? () => send(task.run) : void 0 }, i)) })
@@ -9744,10 +9745,10 @@ function readTasks(raw, here, depth, readChild) {
 }
 
 // src/blocks/result/Result.tsx
-import { useContext as useContext32 } from "react";
+import { useContext as useContext33 } from "react";
 import { jsx as jsx55, jsxs as jsxs47 } from "react/jsx-runtime";
 function Result2({ title, body, sources, model }) {
-  const { externalResources } = useContext32(RenderCapabilities);
+  const { externalResources } = useContext33(RenderCapabilities);
   return /* @__PURE__ */ jsxs47("figure", { className: "hb-result", children: [
     title && /* @__PURE__ */ jsx55("figcaption", { className: "hb-result-title", children: title }),
     /* @__PURE__ */ jsx55("p", { className: "hb-result-body", children: body }),
@@ -9778,11 +9779,11 @@ function readResult(raw, here) {
 }
 
 // src/blocks/suggestions/Suggestions.tsx
-import { useContext as useContext33 } from "react";
+import { useContext as useContext34 } from "react";
 import { jsx as jsx56, jsxs as jsxs48 } from "react/jsx-runtime";
 function Suggestions({ items, title }) {
-  const { send } = useContext33(BlockActions);
-  const { chatActions } = useContext33(RenderCapabilities);
+  const { send } = useContext34(BlockActions);
+  const { chatActions } = useContext34(RenderCapabilities);
   return /* @__PURE__ */ jsxs48("figure", { className: "hb-suggestions", children: [
     title && /* @__PURE__ */ jsx56("figcaption", { className: "hb-chart-title", children: title }),
     /* @__PURE__ */ jsx56("ul", { className: "hb-sug-list", children: items.map((s, i) => /* @__PURE__ */ jsxs48("li", { className: "hb-sug", children: [
@@ -10095,7 +10096,7 @@ function readState2(raw, here) {
 }
 
 // src/blocks/flip/Flip.tsx
-import { useContext as useContext34, useState as useState22 } from "react";
+import { useState as useState22 } from "react";
 
 // src/blocks/flip/columns.ts
 function flipColumns(cards) {
@@ -10107,10 +10108,10 @@ function flipColumns(cards) {
 // src/blocks/flip/Flip.tsx
 import { jsx as jsx58, jsxs as jsxs50 } from "react/jsx-runtime";
 function Flip({ title, cards }) {
-  const { externalResources } = useContext34(RenderCapabilities);
+  const remoteImages = useRemoteImages();
   const [turned, setTurned] = useState22(() => cards.map(() => false));
   const toggle = (i) => setTurned((was) => was.map((t, k) => k === i ? !t : t));
-  const tall = externalResources && cards.some((c) => c.image);
+  const tall = remoteImages && cards.some((c) => c.image);
   return /* @__PURE__ */ jsxs50("div", { className: "hb-flip", children: [
     title && /* @__PURE__ */ jsx58("div", { className: "hb-card-title", children: title }),
     /* @__PURE__ */ jsx58(
@@ -10124,9 +10125,9 @@ function Flip({ title, cards }) {
   ] });
 }
 function Card3({ card, place: place2, turned, onTurn }) {
-  const { externalResources } = useContext34(RenderCapabilities);
+  const remoteImages = useRemoteImages();
   const [photoFailed, setPhotoFailed] = useState22(false);
-  const photo = externalResources && card.image && !photoFailed ? card.image : void 0;
+  const photo = remoteImages && card.image && !photoFailed ? card.image : void 0;
   const label2 = turned ? `${card.front}: ${card.back}` : `${card.front}, tap to see the answer`;
   return /* @__PURE__ */ jsx58("button", { type: "button", className: "hb-flip-card", onClick: onTurn, "aria-pressed": turned, "aria-label": label2, children: /* @__PURE__ */ jsxs50("span", { className: turned ? "hb-flip-inner hb-flip-turned" : "hb-flip-inner", children: [
     /* @__PURE__ */ jsxs50("span", { className: "hb-flip-face hb-flip-front", children: [
@@ -11420,9 +11421,10 @@ function List({ title, ranked, items, max }) {
 function ListRow({ item, rank, ceiling, id }) {
   const { send } = useContext37(BlockActions);
   const { externalResources, chatActions } = useContext37(RenderCapabilities);
+  const remoteImages = useRemoteImages();
   const details2 = useInfo({ info: item.info, title: item.infoTitle ?? item.title, id });
   const [photoFailed, setPhotoFailed] = useState27(false);
-  const lead = rowLead(item, rank !== null, photoFailed || !externalResources);
+  const lead = rowLead(item, rank !== null, photoFailed || !remoteImages);
   const width = ceiling > 0 ? Math.max(0, Math.min(1, (item.bar ?? 0) / ceiling)) * 100 : 0;
   const body = /* @__PURE__ */ jsxs56(Fragment25, { children: [
     rank !== null && /* @__PURE__ */ jsx65("span", { className: "hb-list-rank", children: rank }),
@@ -12509,10 +12511,10 @@ function readHolds(raw, here) {
 }
 
 // src/blocks/steps/Steps.tsx
-import { useContext as useContext38, useEffect as useEffect9, useRef as useRef23, useState as useState31 } from "react";
+import { useEffect as useEffect9, useRef as useRef23, useState as useState31 } from "react";
 import { jsx as jsx71, jsxs as jsxs62 } from "react/jsx-runtime";
 function Steps({ title, for: flow, items }) {
-  const { externalResources } = useContext38(RenderCapabilities);
+  const remoteImages = useRemoteImages();
   const [at2, setAt] = useState31(0);
   const [failed, setFailed] = useState31(() => /* @__PURE__ */ new Set());
   const setWalk = useSetWalk();
@@ -12532,7 +12534,7 @@ function Steps({ title, for: flow, items }) {
     else return;
     e.preventDefault();
   }
-  const photo = externalResources && step.image && !failed.has(at2) ? step.image : void 0;
+  const photo = remoteImages && step.image && !failed.has(at2) ? step.image : void 0;
   return /* @__PURE__ */ jsxs62("div", { className: "hb-card hb-steps", role: "group", "aria-label": title ?? "Steps", onKeyDown, children: [
     /* @__PURE__ */ jsxs62("div", { className: "hb-steps-head", children: [
       title && /* @__PURE__ */ jsx71("div", { className: "hb-card-title", children: title }),
@@ -12674,7 +12676,7 @@ function readTile(item) {
 }
 
 // src/blocks/tiles/Tiles.tsx
-import { useContext as useContext39, useState as useState32 } from "react";
+import { useContext as useContext38, useState as useState32 } from "react";
 import { Fragment as Fragment28, jsx as jsx73, jsxs as jsxs64 } from "react/jsx-runtime";
 var WASHES = [1, 4, 8, 3, 6];
 function Tiles({ items }) {
@@ -12686,14 +12688,15 @@ function tapOf(tile, send, fill) {
   return void 0;
 }
 function Tile2({ tile, wash, id }) {
-  const { send, fill } = useContext39(BlockActions);
-  const { externalResources, chatActions } = useContext39(RenderCapabilities);
+  const { send, fill } = useContext38(BlockActions);
+  const { chatActions } = useContext38(RenderCapabilities);
+  const remoteImages = useRemoteImages();
   const details2 = useInfo({ info: tile.info, title: tile.infoTitle ?? tile.title, id });
   const [photoFailed, setPhotoFailed] = useState32(false);
   const tap = tapOf(tile, send, fill);
   const colour = `var(--hb-chart-${wash})`;
   const content = /* @__PURE__ */ jsxs64(Fragment28, { children: [
-    externalResources && tile.image && !photoFailed && /* @__PURE__ */ jsx73("img", { src: tile.image, alt: "", loading: "lazy", referrerPolicy: "no-referrer", onError: () => setPhotoFailed(true) }),
+    remoteImages && tile.image && !photoFailed && /* @__PURE__ */ jsx73("img", { src: tile.image, alt: "", loading: "lazy", referrerPolicy: "no-referrer", onError: () => setPhotoFailed(true) }),
     tile.icon && /* @__PURE__ */ jsx73("span", { className: "hb-tile-icon", children: /* @__PURE__ */ jsx73(Icon, { name: tile.icon, size: 18, stroke: 2.2 }) }),
     /* @__PURE__ */ jsxs64("span", { className: "hb-tile-text", children: [
       /* @__PURE__ */ jsx73("span", { className: "hb-tile-title", children: tile.title }),
@@ -12838,14 +12841,15 @@ function readBriefing(raw, here) {
 }
 
 // src/blocks/prepared/Prepared.tsx
-import { useContext as useContext40, useState as useState33 } from "react";
+import { useContext as useContext39, useState as useState33 } from "react";
 import { jsx as jsx75, jsxs as jsxs66 } from "react/jsx-runtime";
 function IdeaCard({ idea, group }) {
-  const { fill } = useContext40(BlockActions);
-  const { externalResources, chatActions } = useContext40(RenderCapabilities);
+  const { fill } = useContext39(BlockActions);
+  const { chatActions } = useContext39(RenderCapabilities);
+  const remoteImages = useRemoteImages();
   const [broken, setBroken] = useState33(false);
   return /* @__PURE__ */ jsxs66("button", { type: "button", className: "hb-prep-idea", disabled: !chatActions, onClick: chatActions ? () => fill(`Tell me more about ${idea.title} for ${group}`) : void 0, children: [
-    externalResources && !broken && /* @__PURE__ */ jsx75("img", { src: idea.photo, alt: "", loading: "lazy", onError: () => setBroken(true) }),
+    remoteImages && !broken && /* @__PURE__ */ jsx75("img", { src: idea.photo, alt: "", loading: "lazy", referrerPolicy: "no-referrer", onError: () => setBroken(true) }),
     /* @__PURE__ */ jsxs66("span", { className: "hb-prep-cap", children: [
       idea.title,
       idea.note && /* @__PURE__ */ jsx75("small", { children: idea.note })
@@ -12853,8 +12857,8 @@ function IdeaCard({ idea, group }) {
   ] });
 }
 function GroupView({ group }) {
-  const { fill } = useContext40(BlockActions);
-  const { chatActions } = useContext40(RenderCapabilities);
+  const { fill } = useContext39(BlockActions);
+  const { chatActions } = useContext39(RenderCapabilities);
   return /* @__PURE__ */ jsxs66("article", { className: "hb-prep-group", children: [
     /* @__PURE__ */ jsxs66("div", { className: "hb-prep-head", children: [
       /* @__PURE__ */ jsx75("span", { className: "hb-prep-title", children: group.title }),
@@ -12959,7 +12963,7 @@ function readTracker(raw, here) {
 }
 
 // src/blocks/tracker/Tracker.tsx
-import { useContext as useContext41, useEffect as useEffect10, useState as useState34 } from "react";
+import { useContext as useContext40, useEffect as useEffect10, useState as useState34 } from "react";
 import { Fragment as Fragment30, jsx as jsx76, jsxs as jsxs67 } from "react/jsx-runtime";
 var VIEW_KEY = "hermes-genui.tracker.view";
 var SEEN_KEY = "hermes-genui.tracker.handled";
@@ -13001,8 +13005,8 @@ function More({ d }) {
   ] });
 }
 function CardView({ card }) {
-  const { fill } = useContext41(BlockActions);
-  const { externalResources, chatActions } = useContext41(RenderCapabilities);
+  const { fill } = useContext40(BlockActions);
+  const { externalResources, chatActions } = useContext40(RenderCapabilities);
   return /* @__PURE__ */ jsxs67("article", { className: `hb-tr-card hb-tr-${card.state}`, children: [
     /* @__PURE__ */ jsxs67("div", { className: "hb-tr-top", children: [
       /* @__PURE__ */ jsx76("span", { className: "hb-tr-title", children: card.title }),
@@ -13023,7 +13027,7 @@ function CardView({ card }) {
   ] });
 }
 function RowView({ row, onReopen }) {
-  const { trackerManagement } = useContext41(RenderCapabilities);
+  const { trackerManagement } = useContext40(RenderCapabilities);
   return /* @__PURE__ */ jsxs67("article", { className: `hb-tr-row hb-tr-${row.kind}`, children: [
     /* @__PURE__ */ jsxs67("div", { className: "hb-tr-top", children: [
       /* @__PURE__ */ jsxs67("span", { className: "hb-tr-title", children: [
@@ -13038,8 +13042,8 @@ function RowView({ row, onReopen }) {
   ] });
 }
 function Tracker({ need, handled }) {
-  const { rest } = useContext41(BlockActions);
-  const { trackerManagement } = useContext41(RenderCapabilities);
+  const { rest } = useContext40(BlockActions);
+  const { trackerManagement } = useContext40(RenderCapabilities);
   const [view, setView] = useState34(() => trackerManagement && stored2(VIEW_KEY) === "done" ? "done" : "need");
   const [reopened, setReopened] = useState34([]);
   const [pulse, setPulse] = useState34(false);
@@ -13176,12 +13180,12 @@ var REGISTRY = {
 };
 
 // src/core/FollowUps.tsx
-import { useContext as useContext42, useRef as useRef24, useState as useState35 } from "react";
+import { useContext as useContext41, useRef as useRef24, useState as useState35 } from "react";
 import { jsx as jsx79, jsxs as jsxs69 } from "react/jsx-runtime";
 var PENDING_WORD = "Pending\u2026";
 function FollowUps({ items }) {
-  const { send } = useContext42(BlockActions);
-  const { chatActions } = useContext42(RenderCapabilities);
+  const { send } = useContext41(BlockActions);
+  const { chatActions } = useContext41(RenderCapabilities);
   const [said, setSaid] = useState35(null);
   const taps = useRef24(0);
   return /* @__PURE__ */ jsxs69("div", { className: "hb-followups", children: [
@@ -13334,7 +13338,7 @@ function readOne(raw, here, depth) {
 
 // src/core/info/InfoPanel.tsx
 import {
-  useContext as useContext43,
+  useContext as useContext42,
   useEffect as useEffect11,
   useId as useId8,
   useLayoutEffect as useLayoutEffect12,
@@ -13370,8 +13374,8 @@ function panelWidth(info) {
 // src/core/info/InfoPanel.tsx
 import { jsx as jsx80, jsxs as jsxs70 } from "react/jsx-runtime";
 function BoardInfoPanel() {
-  const board = useContext43(InfoBoardContext);
-  useContext43(BoardWidth);
+  const board = useContext42(InfoBoardContext);
+  useContext42(BoardWidth);
   const open = board?.open;
   if (!board?.wide || !open || open.mode !== "panel" || !open.anchor.isConnected) return null;
   return /* @__PURE__ */ jsx80(InfoPanel, { open, onClose: board.close, onNoRoom: board.showPeek }, open.opening);
@@ -13545,7 +13549,7 @@ function blockKey(b, i, carried2) {
   return i;
 }
 function Slotted({ block, flat }) {
-  const parent = useContext44(BlockSlot);
+  const parent = useContext43(BlockSlot);
   const slot = parent === null ? flat : `${parent}/${flat}`;
   return /* @__PURE__ */ jsx81(BlockSlot.Provider, { value: slot, children: /* @__PURE__ */ jsx81(Placed, { block }) });
 }
@@ -13721,7 +13725,7 @@ function subscribe(id, cb) {
 }
 
 // src/core/LivingBoards.tsx
-import { useContext as useContext45, useEffect as useEffect13, useState as useState37 } from "react";
+import { useContext as useContext44, useEffect as useEffect13, useState as useState37 } from "react";
 import { jsx as jsx82, jsxs as jsxs72 } from "react/jsx-runtime";
 var HISTORY_SHOWN = 4;
 function LiveRow({ id, version: version2, updatedAt, links, viewing, onShow, canReach }) {
@@ -13776,7 +13780,7 @@ function LinkChip({ link }) {
   ] });
 }
 function LinkedBoard({ link }) {
-  const actions = useContext45(BlockActions);
+  const actions = useContext44(BlockActions);
   const rest = actions.rest;
   const [board, setBoard] = useState37("loading");
   useEffect13(() => {
@@ -13839,7 +13843,7 @@ function LivePointer({ id, address }) {
 }
 
 // src/host/ExportChrome.tsx
-import { useContext as useContext46, useEffect as useEffect14, useLayoutEffect as useLayoutEffect13, useRef as useRef27, useState as useState38 } from "react";
+import { useContext as useContext45, useEffect as useEffect14, useLayoutEffect as useLayoutEffect13, useRef as useRef27, useState as useState38 } from "react";
 import { Fragment as Fragment33, jsx as jsx83, jsxs as jsxs73 } from "react/jsx-runtime";
 var CONTAINER = ["row", "section", "grid", "columns", "tabs"];
 var EXPORT_BTN = 26;
@@ -13861,7 +13865,7 @@ function cornerOf(block, tag) {
 }
 function useExportChrome(args) {
   const { blocks, stored: stored3, boardId: boardId2, drawnVersion, getBoard, getHost } = args;
-  const actions = useContext46(BlockActions);
+  const actions = useContext45(BlockActions);
   const [found, setFound] = useState38([]);
   const foundRef = useRef27([]);
   const [pending, setPending] = useState38(false);
@@ -14187,7 +14191,7 @@ function committedVersion(data, said, viewing) {
 var NO_BLOCKS = [];
 function BlockTag({ id, streaming, load }) {
   const validId = typeof id === "string" && ID_PATTERN.test(id);
-  const actions = useContext47(BlockActions);
+  const actions = useContext46(BlockActions);
   const address = validId ? `${actions.sessionScope ?? ""}|${id}` : "";
   const [state, setState] = useState39({ kind: "loading" });
   const [viewing, setViewing] = useState39(null);
@@ -14845,7 +14849,7 @@ import { useEffect as useEffect20, useState as useState44 } from "react";
 import { useCallback as useCallback7, useEffect as useEffect19, useLayoutEffect as useLayoutEffect15, useRef as useRef32, useState as useState43, useSyncExternalStore as useSyncExternalStore3 } from "react";
 
 // src/prompts/PromptList.tsx
-import { useContext as useContext48, useEffect as useEffect18, useId as useId9, useRef as useRef31, useState as useState42 } from "react";
+import { useContext as useContext47, useEffect as useEffect18, useId as useId9, useRef as useRef31, useState as useState42 } from "react";
 
 // src/prompts/recipes.ts
 var BLOCK_NAMES = {
@@ -15038,7 +15042,7 @@ function filledText(text, values) {
   return splitBlanks(text).map((part, i) => i % 2 ? /* @__PURE__ */ jsx92("span", { className: "hb-pr-blank", children: own(values, part)?.trim() || part }, i) : part);
 }
 function PromptList({ store: store2, onClose, narrow = false, onePane = narrow }) {
-  const { fill } = useContext48(BlockActions);
+  const { fill } = useContext47(BlockActions);
   const [lists, setLists] = useState42(null);
   const [loadError, setLoadError] = useState42(null);
   const [tab, setTab] = useState42("recipes");
