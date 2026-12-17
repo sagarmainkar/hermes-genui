@@ -68,7 +68,8 @@ function firstText(values, max = 120) {
 }
 function cutAtWord(text, max) {
   if (text.length <= max) return text;
-  const room = text.slice(0, max - 1);
+  let room = text.slice(0, max - 1);
+  if (/[\uD800-\uDBFF]$/.test(room)) room = room.slice(0, -1);
   const lastSpace = room.search(/\s\S*$/);
   const cut2 = lastSpace > max / 2 ? room.slice(0, lastSpace) : room;
   return `${cut2.replace(/[\s,;:.–—-]+$/, "")}\u2026`;
@@ -8274,7 +8275,7 @@ function readStructuredCell(raw, column) {
   const text = whole2 && cutAtWord(whole2, CELL_MAX);
   if (!text) return null;
   if (column.kind === "number" || column.kind === "currency" || column.kind === "percent" || column.kind === "bar") {
-    const n = Number(text.replace(/,/g, ""));
+    const n = Number(whole2.replace(/,/g, ""));
     return isFinite(n) ? { text, value: n } : null;
   }
   return { text };
@@ -8441,9 +8442,10 @@ function readHighlight(v, columns, rows, here) {
   return found;
 }
 function highlightByName(name, columns, rows) {
-  const wanted = str(name)?.toLowerCase();
-  const row = rows.findIndex((r) => r[0].toLowerCase() === wanted);
+  const cell = cellText(name).toLowerCase();
+  const row = cell ? rows.findIndex((r) => r[0].toLowerCase() === cell) : -1;
   if (row >= 0) return { row };
+  const wanted = str(name)?.toLowerCase();
   const column = columns.findIndex((c) => c.toLowerCase() === wanted);
   if (column >= 0) return { column };
   return void 0;

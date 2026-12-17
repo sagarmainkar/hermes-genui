@@ -232,6 +232,16 @@ describe("long cell text (#143)", () => {
     }
   });
 
+  it("still finds a highlight row by a first cell past 120 characters", () => {
+    const r = readBlocksNoted([{ type: "table", columns: ["Note", "N"], rows: [["short", "1"], [sentence, "2"]], highlight: sentence }]);
+    expect((r.blocks[0] as any).highlight).toEqual({ row: 1 });
+  });
+
+  it("reads a long number from the whole text, not the cut one", () => {
+    const r = readBlocksNoted([{ type: "table", columns: [{ id: "n", label: "N", kind: "number" }], rows: [{ n: "0".repeat(501) }] }]);
+    expect((r.blocks[0] as any).rows[0].cells.n.value).toBe(0);
+  });
+
   it("leaves numbers as they were", () => {
     const r = readBlocksNoted([{ type: "table", columns: [{ id: "n", label: "N", kind: "number" }], rows: [{ n: "1,250" }] }]);
     expect((r.blocks[0] as any).rows[0].cells.n).toEqual({ text: "1,250", value: 1250 });

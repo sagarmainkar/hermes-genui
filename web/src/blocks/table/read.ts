@@ -107,7 +107,7 @@ function readStructuredCell(raw: unknown, column: TableColumn): TableCell | null
   const text = whole && cutAtWord(whole, CELL_MAX);
   if (!text) return null;
   if (column.kind === "number" || column.kind === "currency" || column.kind === "percent" || column.kind === "bar") {
-    const n = Number(text.replace(/,/g, ""));
+    const n = Number(whole.replace(/,/g, ""));   // the whole text: a cut one ends in "…" and is no number
     return isFinite(n) ? { text, value: n } : null;
   }
   return { text };
@@ -328,9 +328,10 @@ function readHighlight(v: any, columns: string[], rows: string[][], here: Trail)
 
 /** "Pixel 10a" → the row whose first cell reads that; "Price" → that column. */
 function highlightByName(name: string, columns: string[], rows: string[][]): Highlight | undefined {
-  const wanted = str(name)?.toLowerCase();
-  const row = rows.findIndex((r) => r[0].toLowerCase() === wanted);
+  const cell = cellText(name).toLowerCase();   // read like a cell, so a long first cell still matches
+  const row = cell ? rows.findIndex((r) => r[0].toLowerCase() === cell) : -1;
   if (row >= 0) return { row };
+  const wanted = str(name)?.toLowerCase();
   const column = columns.findIndex((c) => c.toLowerCase() === wanted);
   if (column >= 0) return { column };
   return undefined;
