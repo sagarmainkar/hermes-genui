@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { readBlocksNoted } from "../../core/readBlocks";
+import { CELL_MAX } from "./read";
 import { cellNumber, isNumberColumn, nextSort, sortedOrder } from "./sort";
 
 describe("table reader", () => {
@@ -198,5 +199,41 @@ describe("a structured table's row details", () => {
     const other = readBlocksNoted([{ type: "table", columns: [{ id: "shop", label: "Shop" }],
       rows: [{ shop: "A", info: [{ type: "text", text: "x" }] }] }]);
     expect((other.blocks[0] as any).rows[0].info).toEqual([{ type: "text", text: "x" }]);
+  });
+});
+
+describe("long cell text (#143)", () => {
+  // A 140-character sentence: the old 120-character cap showed "…judgment on yo" with no mark that text was missing.
+  const sentence = "The reviewer flagged three gaps in the draft, asked for clearer methods and data, and reserved final judgment on your sources and citations.";
+  const long = Array.from({ length: 120 }, (_, i) => `word${i}`).join(" ");
+
+  it("keeps a sentence well past 120 characters whole, in every kind of table", () => {
+    expect(sentence.length).toBeGreaterThan(120);
+    const simple = readBlocksNoted([{ type: "table", columns: ["Note"], rows: [[sentence]] }]);
+    expect((simple.blocks[0] as any).rows[0][0]).toBe(sentence);
+    const typed = readBlocksNoted([{ type: "table", columns: [{ id: "note", label: "Note" }], rows: [{ note: sentence }] }]);
+    expect((typed.blocks[0] as any).rows[0].cells.note.text).toBe(sentence);
+    const nested = readBlocksNoted([{ type: "table", columns: [{ id: "note", label: "Note" }],
+      rows: [{ cells: { note: { text: sentence } } }] }]);
+    expect((nested.blocks[0] as any).rows[0].cells.note.text).toBe(sentence);
+  });
+
+  it("cuts a cell longer than CELL_MAX between words and marks it with …", () => {
+    const simple = (readBlocksNoted([{ type: "table", columns: ["Note"], rows: [[long]] }]).blocks[0] as any).rows[0][0];
+    const typed = (readBlocksNoted([{ type: "table", columns: [{ id: "note", label: "Note" }], rows: [{ note: long }] }])
+      .blocks[0] as any).rows[0].cells.note.text;
+    const nested = (readBlocksNoted([{ type: "table", columns: [{ id: "note", label: "Note" }],
+      rows: [{ cells: { note: { text: long } } }] }]).blocks[0] as any).rows[0].cells.note.text;
+    for (const cell of [simple, typed, nested]) {
+      expect(cell.length).toBeLessThanOrEqual(CELL_MAX);
+      expect(cell.endsWith("…")).toBe(true);
+      expect(long.startsWith(cell.slice(0, -1))).toBe(true);
+      expect(long[cell.length - 1]).toBe(" ");   // the cut lands between two words
+    }
+  });
+
+  it("leaves numbers as they were", () => {
+    const r = readBlocksNoted([{ type: "table", columns: [{ id: "n", label: "N", kind: "number" }], rows: [{ n: "1,250" }] }]);
+    expect((r.blocks[0] as any).rows[0].cells.n).toEqual({ text: "1,250", value: 1250 });
   });
 });

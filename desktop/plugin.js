@@ -8204,6 +8204,7 @@ function readSource(raw, here) {
 // src/blocks/table/read.ts
 var MAX_COLUMNS = 8;
 var MAX_ROWS = 30;
+var CELL_MAX = 500;
 var KINDS2 = ["text", "number", "currency", "percent", "date", "badge", "link", "bar", "sources"];
 var OPS2 = ["sum", "avg", "min", "max", "count"];
 var TONES = ["accent", "good", "warn", "neutral"];
@@ -8258,7 +8259,7 @@ function readStructuredColumns(raw, here) {
 function readStructuredCell(raw, column) {
   if (isObject2(raw)) {
     const value = num(raw.value ?? raw.number);
-    const text2 = firstText([raw.text, raw.label, raw.value], 120) ?? "";
+    const text2 = firstWords([raw.text, raw.label, raw.value], CELL_MAX) ?? "";
     const cell = { text: text2 };
     if (value !== null) cell.value = value;
     const url = safeUrl2(raw.url ?? raw.href);
@@ -8269,7 +8270,8 @@ function readStructuredCell(raw, column) {
   }
   if (column.kind === "sources") return null;
   if (typeof raw === "number") return { text: String(raw), value: raw };
-  const text = plain(raw, 120);
+  const whole2 = plain(raw, Infinity);
+  const text = whole2 && cutAtWord(whole2, CELL_MAX);
   if (!text) return null;
   if (column.kind === "number" || column.kind === "currency" || column.kind === "percent" || column.kind === "bar") {
     const n = Number(text.replace(/,/g, ""));
@@ -8412,7 +8414,8 @@ function cellText(v) {
   if (v === null) return "\u2013";
   if (v === true) return "Yes";
   if (v === false) return "No";
-  return textOrNumber(v, 120) ?? "";
+  const text = textOrNumber(v, Infinity);
+  return text === void 0 ? "" : cutAtWord(text, CELL_MAX);
 }
 function readHighlight(v, columns, rows, here) {
   if (v === void 0 || v === null) return void 0;
