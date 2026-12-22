@@ -1,7 +1,7 @@
 """checklist: things to do or pack; the user's ticks are saved with the board."""
 
 from .common import has_text, safe_text
-from .info_text import info_line
+from .core import item_core, unknown_kind
 
 # An item's state: where the work stands. "done" is also reachable through the older done: true.
 STATES = ("pending", "active", "done", "blocked", "skipped")
@@ -108,12 +108,14 @@ def text_checklist(block: dict) -> str:
     """
     items = block.get("items") if isinstance(block.get("items"), list) else []
     lines = []
-    for item in items[:40]:
+    for index, item in enumerate(items[:40]):
         line = _item_line(item)
         if line:
-            lines.append(line)
-            if details := info_line(item):
-                lines.append(details)
+            core = item_core("checklist", item, index, title_fields=("text", "title"), export_text=line,
+                             unknown=("state", "owner", "note"))
+            lines.append(core.export_text)
+            if core.detail:
+                lines.append(core.detail)
     title = safe_text(block.get("title"))
     return "\n".join(([f"**{title}**"] if title and lines else []) + lines)
 
@@ -124,7 +126,9 @@ def _item_line(item: object) -> str:
     """
     if isinstance(item, dict):
         text = safe_text(item.get("text"))
-        state = read_state(item.get("state")) or ""
+        # An explicitly unknown state (null or the word) shows no state word, like an absent one; the checker
+        # is what refuses a state word it does not know.
+        state = "" if unknown_kind(item, "state") in ("null", "unknown") else read_state(item.get("state")) or ""
         owner = safe_text(item.get("owner"))[:40]
         note = safe_text(item.get("note"))[:120]
         done = item.get("done") is True or item.get("checked") is True or state == "done"

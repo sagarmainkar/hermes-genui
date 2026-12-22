@@ -7,7 +7,7 @@ either as one `items` list or as labelled `shelves` ("Needs you / Active / Parke
 """
 
 from .common import NO_SEND, acts_before_the_model, has_text, is_safe_link, md_link, safe_text, safe_url
-from .info_text import info_line
+from .core import is_unknown_word, item_core
 from .kpis import is_trend
 
 CARD_MAX = 14
@@ -176,18 +176,13 @@ def _has_unknown(item: dict) -> bool:
     An unknown is a value, not an absence: a card carrying one must never read as a calm `clear`.
     """
     ring = item.get("ring")
-    if isinstance(ring, dict) and _unknown_word(ring.get("label")):
-        return True
+    ring_label = ring.get("label") if isinstance(ring, dict) else None
     metrics = item.get("metrics")
-    if isinstance(metrics, list):
-        for metric in metrics:
-            if isinstance(metric, dict) and _unknown_word(metric.get("value")):
-                return True
-    return False
-
-
-def _unknown_word(value: object) -> bool:
-    return isinstance(value, str) and value.strip().lower() == "unknown"
+    metric_values = tuple(metric.get("value") for metric in metrics if isinstance(metric, dict)) \
+        if isinstance(metrics, list) else ()
+    # Only the word counts here, not null: a metric with no value is refused by the checker, and a ring
+    # without a centre label is ordinary. The shared rule still names what "unknown" means.
+    return any(is_unknown_word(v) for v in (ring_label, *metric_values))
 
 
 def text_cards(block: dict) -> str:
@@ -248,7 +243,7 @@ def _layout_note(block: dict) -> str:
 def _cards_text(raw_items: object) -> str:
     items = raw_items if isinstance(raw_items, list) else []
     cards = []
-    for item in items[:CARD_MAX]:
+    for index, item in enumerate(items[:CARD_MAX]):
         if not isinstance(item, dict):
             continue
         title = safe_text(item.get("title"), 80)
@@ -283,8 +278,9 @@ def _cards_text(raw_items: object) -> str:
         second = _secondary_line(item.get("secondary"))
         if second:
             lines.append(second)
-        if details := info_line(item):
-            lines.append(details)
+        core = item_core("cards", item, index, export_text="\n".join(lines), unknown=("status", "freshness"))
+        if core.detail:
+            lines.append(core.detail)
         cards.append("\n".join(lines))
     return "\n\n".join(cards)
 

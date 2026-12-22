@@ -1,0 +1,161 @@
+{
+ "long_table_cell": {
+  "board": [
+   {
+    "type": "table",
+    "caption": "Decision notes",
+    "columns": [
+     "Option",
+     "Why"
+    ],
+    "rows": [
+     [
+      "Keep",
+      "The committee kept the long explanation whole so a reader on a phone could still follow why the cheaper option was not chosen, what evidence would change that judgement, and which part of the decision remains open until the next review meeting in the following quarter."
+     ],
+     [
+      "Drop",
+      null
+     ]
+    ]
+   }
+  ],
+  "state": {},
+  "expect_text": [
+   "Decision notes",
+   "Keep",
+   "The committee kept the long explanation whole",
+   "Drop",
+   "–"
+  ]
+ },
+ "living_checklist": {
+  "board": [
+   {
+    "type": "heading",
+    "text": "Release packing"
+   },
+   {
+    "type": "checklist",
+    "title": "Before 0.6",
+    "items": [
+     {
+      "id": "passport",
+      "text": "Passport",
+      "state": "done"
+     },
+     {
+      "id": "charger",
+      "text": "Charger",
+      "state": "active",
+      "owner": "Sagar"
+     },
+     "Notebook"
+    ]
+   }
+  ],
+  "state": {
+   "1": [
+    0
+   ]
+  },
+  "update": [
+   {
+    "type": "heading",
+    "text": "Release packing"
+   },
+   {
+    "type": "checklist",
+    "title": "Before 0.6",
+    "items": [
+     {
+      "id": "passport",
+      "text": "Passport",
+      "state": "done"
+     },
+     {
+      "id": "charger",
+      "text": "Charger",
+      "state": "done",
+      "owner": "Sagar"
+     },
+     "Notebook",
+     "Adapter"
+    ]
+   }
+  ],
+  "expect_text": [
+   "Release packing",
+   "Passport",
+   "Charger"
+  ]
+ },
+ "cross_machine_board": {
+  "board": {
+   "align": "center",
+   "links": [
+    {
+     "id": "aabbccdd",
+     "note": "last quarter"
+    }
+   ],
+   "follow_ups": [
+    {
+     "label": "Compare",
+     "run": "Compare with last quarter"
+    }
+   ],
+   "blocks": [
+    {
+     "type": "list",
+     "title": "Cafés",
+     "ranked": true,
+     "items": [
+      {
+       "title": "Third Wave",
+       "value": null,
+       "info": [
+        {
+         "type": "text",
+         "text": "Calmer before noon."
+        }
+       ]
+      },
+      {
+       "title": "Dyu",
+       "value": "4.4"
+      }
+     ]
+    },
+    {
+     "type": "cards",
+     "items": [
+      {
+       "title": "Mission Control",
+       "id": "MC-12",
+       "status": "active",
+       "metrics": [
+        {
+         "label": "velocity",
+         "value": "unknown"
+        }
+       ],
+       "action": {
+        "label": "Open",
+        "run": "Open Mission Control"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  "state": {},
+  "expect_text": [
+   "Third Wave",
+   "–",
+   "Calmer before noon",
+   "Mission Control",
+   "unknown"
+  ]
+ }
+}

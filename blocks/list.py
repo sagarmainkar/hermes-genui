@@ -4,7 +4,7 @@ from .common import (
     NO_SEND, acts_before_the_model, first_list, first_of, fmt_num,
     has_any_text, has_text, is_number, safe_text,
 )
-from .info_text import info_line
+from .core import item_core, value_slot
 
 # A row's right-hand text, in the order the drawing side reads it (web read.ts): the bar is the last resort, so a row
 # that shows its own value never repeats the bar number.
@@ -36,20 +36,13 @@ def check_list(block: dict, path: str) -> list[tuple[str, str]]:
 
 
 def _value_of(row: dict) -> str:
-    """The right-hand slot's text: the first of `value`, `price`, `rating`, `score`, `meta`, `badge` the row carries; a
-    null in that field is a value written down as unknown, so the slot reads "–" (read.ts does the same).
+    """The right-hand slot's text, through the shared unknown-value rule (blocks/core.py): the first of
+    `value`, `price`, `rating`, `score`, `meta`, `badge` the row carries; a null there is a value written
+    down as unknown, so the slot reads "–" (read.ts does the same).
 
     {"price": None} → "–";  {"value": "", "badge": "Iconic"} → "Iconic";  {} → ""
     """
-    for field in VALUE_FIELDS:
-        if field not in row:
-            continue
-        if row[field] is None:
-            return "–"
-        value = safe_text(row[field], 40)
-        if value:
-            return value
-    return ""
+    return value_slot(row, VALUE_FIELDS)
 
 
 def text_list(block: dict) -> str:
@@ -62,7 +55,7 @@ def text_list(block: dict) -> str:
     items = next((block[k] for k in ("items", "rows") if isinstance(block.get(k), list)), [])
     lines = []
     shown = 0  # rows so far: the lines under a row (its details) don't count toward the numbers
-    for item in items[:12]:
+    for index, item in enumerate(items[:12]):
         row = {"title": item} if isinstance(item, str) else item
         name = first_of(row, "title", "name", "label", "text") if isinstance(row, dict) else ""
         if not name:
@@ -74,8 +67,11 @@ def text_list(block: dict) -> str:
             value = fmt_num(bar)
         shown += 1
         mark = f"{shown}." if block.get("ranked") else "-"
-        lines.append(f"{mark} {name}" + (f" — {subtitle}" if subtitle else "") + (f" · {value}" if value else ""))
-        if details := info_line(row, " " * (len(mark) + 1)):
-            lines.append(details)
+        line = f"{mark} {name}" + (f" — {subtitle}" if subtitle else "") + (f" · {value}" if value else "")
+        core = item_core("list", row, index, export_text=line, detail_indent=" " * (len(mark) + 1),
+                         unknown=VALUE_FIELDS)
+        lines.append(core.export_text)
+        if core.detail:
+            lines.append(core.detail)
     title = safe_text(block.get("title"))
     return "\n".join(([f"**{title}**"] if title and lines else []) + lines)
