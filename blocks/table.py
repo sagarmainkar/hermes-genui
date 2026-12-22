@@ -2,7 +2,8 @@
 
 import re
 
-from .common import cell_value, fmt_num, md_table, safe_text, table_cell
+from .common import fmt_num, md_table, safe_text
+from .core import UNKNOWN_SLOT, cell_text
 from .info_text import info_words
 
 MAX_TABLE_ROWS = 12
@@ -119,7 +120,7 @@ def structured_cell(row: dict, column: dict) -> str:
         return f"{fmt_num(value)}%"
     if isinstance(value, (int, float)):
         return fmt_num(value)
-    return table_cell(cell.get("text"))
+    return cell_text(cell.get("text"))
 
 
 def _row_details(rows: list, first_column: dict) -> list[str]:
@@ -138,7 +139,7 @@ def text_structured(block: dict) -> str:
     rows = [r for r in block.get("rows", []) if isinstance(r, dict)]
     if not columns or not rows:
         return ""
-    names = [table_cell(c.get("label") or c.get("id")) for c in columns]
+    names = [cell_text(c.get("label") or c.get("id")) for c in columns]
     cells = [[structured_cell(row, column) for column in columns] for row in rows[:MAX_TABLE_ROWS]]
     caption = safe_text(block.get("caption") or block.get("title"))
     lines = ([f"**{caption}**"] if caption else []) + md_table(names, cells)
@@ -179,13 +180,14 @@ def text_table(block: dict) -> str:
     if not isinstance(names, list) or not names or not isinstance(rows, list) or not rows:
         return ""
     names = names[:8]
-    columns = [table_cell(c) for c in names]
+    columns = [cell_text(c) for c in names]
     cells = []
     for row in rows[:MAX_TABLE_ROWS]:
         if isinstance(row, dict):
-            cells.append([cell_value(row[name]) if isinstance(name, str) and name in row else "" for name in names])
+            cells.append([(UNKNOWN_SLOT if row[name] is None else cell_text(row[name]))
+                          if isinstance(name, str) and name in row else "" for name in names])
         elif isinstance(row, list):
-            cells.append([cell_value(v) for v in row])
+            cells.append([UNKNOWN_SLOT if v is None else cell_text(v) for v in row])
     caption = safe_text(block.get("caption") or block.get("title"))
     lines = ([f"**{caption}**"] if caption else []) + md_table(columns, cells)
     if len(rows) > MAX_TABLE_ROWS:

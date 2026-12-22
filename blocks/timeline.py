@@ -1,7 +1,7 @@
 """timeline: a plan, day by day: groups of stops, each with a time and a title."""
 
 from .common import has_text, safe_text
-from .info_text import info_line
+from .core import item_core
 
 
 def check_timeline(block: dict, path: str) -> list[tuple[str, str]]:
@@ -34,19 +34,23 @@ def text_timeline(block: dict) -> str:
     has them on the line under it."""
     title = safe_text(block.get("title"))
     lines = [f"**{title}**"] if title else []
+    index = 0
     for group in _stops(block)[:14]:
         if not isinstance(group, dict) or not isinstance(group.get("items"), list):
             continue
         label = safe_text(group.get("label"))
         stops = []
         for item in group["items"][:12]:
-            name = safe_text(item.get("title")) if isinstance(item, dict) else ""
-            if not name:
+            if not isinstance(item, dict):
+                continue
+            core = item_core("timeline", item, index, title_fields=("title",), unknown=("time", "place"))
+            if not core.title:
                 continue
             time, place = safe_text(item.get("time"), 40), safe_text(item.get("place"))
-            stops.append("- " + (f"{time} · " if time else "") + name + (f" ({place})" if place else ""))
-            if details := info_line(item):
-                stops.append(details)
+            stops.append("- " + (f"{time} · " if time else "") + core.title + (f" ({place})" if place else ""))
+            if core.detail:
+                stops.append(core.detail)
+            index += 1
         if stops:
             lines += ([f"**{label}**"] if label else []) + stops
     return "\n".join(lines) if len(lines) > bool(title) else ""

@@ -9861,6 +9861,78 @@ function readSuggestions(raw, here) {
 
 // src/blocks/checklist/Checklist.tsx
 import { useId as useId5 } from "react";
+
+// src/core/itemCore.ts
+var UNKNOWN_WORD = "unknown";
+function isUnknownWord2(value) {
+  return typeof value === "string" && value.trim().toLowerCase() === UNKNOWN_WORD;
+}
+function unknownKind(item, field) {
+  if (!(field in item)) return "absent";
+  const value = item[field];
+  if (value === null) return "null";
+  if (isUnknownWord2(value)) return "unknown";
+  return "known";
+}
+function unknownFields(item, fields) {
+  return fields.filter((field) => ["null", "unknown"].includes(unknownKind(item, field)));
+}
+function textOf(value, max = 300) {
+  return typeof value === "string" ? value.trim().slice(0, max) : "";
+}
+function firstOf(item, fields, max = 300) {
+  for (const field of fields) {
+    const found = textOf(item[field], max);
+    if (found) return found;
+  }
+  return "";
+}
+function actionsOf(item) {
+  const found = [];
+  if (textOf(item.run) || textOf(item.url) || textOf(item.ask)) {
+    found.push({
+      label: firstOf(item, ["title", "name", "label", "text"]),
+      run: textOf(item.run) || void 0,
+      url: textOf(item.url) || void 0,
+      ask: textOf(item.ask) || void 0
+    });
+  }
+  for (const key of ["action", "secondary"]) {
+    const action = item[key];
+    if (action && typeof action === "object" && textOf(action.label)) {
+      const a = action;
+      found.push({
+        label: textOf(a.label, 40),
+        run: textOf(a.run) || void 0,
+        url: textOf(a.url) || void 0,
+        ask: textOf(a.ask) || void 0
+      });
+    }
+  }
+  return found;
+}
+function itemCore(kind, item, index, options = {}) {
+  const row = typeof item === "string" ? { title: item } : item && typeof item === "object" ? item : {};
+  const title = firstOf(row, options.titleFields ?? ["title", "name", "label", "text"], options.titleLimit ?? 300);
+  const identity = textOf(row.id, 40) || String(index);
+  const detail = options.detail ?? "";
+  const gaps = unknownFields(row, options.unknown ?? []);
+  const description = [detail, gaps.length ? `unknown: ${gaps.join(", ")}` : ""].filter(Boolean).join("; ");
+  return {
+    kind,
+    index,
+    identity,
+    title,
+    detail,
+    actions: actionsOf(row),
+    stateKey: `${kind}:${identity}`,
+    accessibilityLabel: title,
+    accessibilityDescription: description,
+    unknownFields: gaps
+  };
+}
+
+// src/blocks/checklist/Checklist.tsx
 import { Fragment as Fragment21, jsx as jsx57, jsxs as jsxs49 } from "react/jsx-runtime";
 var STATE_WORDS = {
   pending: void 0,
@@ -9868,10 +9940,15 @@ var STATE_WORDS = {
   blocked: "Blocked",
   skipped: "Skipped"
 };
-function segmentName(item, on) {
+function segmentName(item, index, on) {
+  const core = itemCore("checklist", item, index, {
+    titleFields: ["text", "title"],
+    detail: item.note,
+    unknown: ["owner", "note", "state"]
+  });
   const state = on ? "done" : item.state ? STATE_WORDS[item.state]?.toLowerCase() ?? item.state : "not started";
   const sources = item.sourceIds?.length ? `, sources ${item.sourceIds.join(", ")}` : "";
-  return `${item.text}, ${state}${sources}`;
+  return `${core.accessibilityLabel}, ${state}${sources}`;
 }
 function Checklist({ title, numbered, items, ticked, path, density }) {
   const [ticks, tap] = useSavedTicks(path, ticked, items.length);
@@ -9944,11 +10021,11 @@ function Checklist({ title, numbered, items, ticked, path, density }) {
           role: "checkbox",
           "aria-checked": on,
           "aria-current": pointer === index ? "step" : void 0,
-          "aria-label": segmentName(item, on),
-          title: segmentName(item, on),
+          "aria-label": segmentName(item, index, on),
+          title: segmentName(item, index, on),
           onClick: () => tap(index),
           className: classes.join(" ").trim(),
-          children: /* @__PURE__ */ jsx57("span", { className: "hb-sr", children: segmentName(item, on) })
+          children: /* @__PURE__ */ jsx57("span", { className: "hb-sr", children: segmentName(item, index, on) })
         },
         index
       );

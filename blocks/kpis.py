@@ -4,7 +4,7 @@ import sys
 from decimal import ROUND_HALF_UP, Decimal
 
 from .common import first_of, has_text, is_number, safe_text, with_unit
-from .info_text import info_line
+from .core import item_core, unknown_kind
 
 # A trend is a small line under the number: enough points to show a shape, few enough to stay small.
 TREND_POINTS = (2, 60)
@@ -157,7 +157,7 @@ def _figure(item: dict) -> str:
     if not label:
         return ""
     raw = item.get("value")
-    shown = "" if raw is None else safe_text(raw)
+    shown = "" if unknown_kind(item, "value") == "null" else safe_text(raw)
     value = with_unit(shown, safe_text(item.get("unit"), 20)) if shown else "no data"
     line = f"{label}: {value}"
     chip = _chip(item)
@@ -171,10 +171,12 @@ def text_stat(block: dict) -> str:
 def text_kpis(block: dict) -> str:
     items = block.get("items") if isinstance(block.get("items"), list) else []
     lines = []
-    for item in (it for it in items if isinstance(it, dict)):
+    for index, item in enumerate(it for it in items if isinstance(it, dict)):
         line = _figure(item)
         if line:
-            lines.append(line)
-            if details := info_line(item):
-                lines.append(details)
+            core = item_core("kpis", item, index, title_fields=("label", "title"), export_text=line,
+                             unknown=("value", "previous", "change"))
+            lines.append(core.export_text)
+            if core.detail:
+                lines.append(core.detail)
     return "\n".join(lines)

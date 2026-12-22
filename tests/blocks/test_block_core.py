@@ -1,5 +1,5 @@
 """The shared item contract (blocks/core.py): one unknown-value rule, identity, detail, actions, saved-state
-key, accessibility words and export text, inherited by list, checklist and cards.
+key, accessibility words, export text and the table-cell rule, inherited by the migrated collection blocks.
 """
 
 import importlib
@@ -59,3 +59,34 @@ def test_the_three_migrated_blocks_keep_their_text():
         {"title": "Quiet", "metrics": [{"label": "velocity", "value": "unknown"}]}]})
     assert "velocity unknown" in cards
     assert cards.rstrip().endswith("unknown")  # an unknown figure never reads as a calm clear
+
+
+def test_cell_rule_matches_the_drawing():
+    assert core.CELL_MAX == 500
+    assert core.cut_at_word("Rome, Paris, London and Berlin", 14) == "Rome, Paris…"
+    assert core.cut_at_word("Host city?", 20) == "Host city?"
+    long_cell = "word " * 60  # 300 chars: past the old text cut of 80, inside the shared 500
+    assert core.cell_text(long_cell.strip()) == long_cell.strip()
+    over = ("word " * 130).strip()  # 649 chars: cut between words, never mid-word
+    cut = core.cell_text(over)
+    assert len(cut) <= 500 and cut.endswith("word…")
+    assert core.cell_text("a|b") == "a\\|b"
+    assert core.cell_text(12) == "12"
+    assert core.cell_text(None) == ""
+
+
+def test_the_next_five_blocks_keep_their_text():
+    text = lambda kind, block: blocks.TYPES[kind][1](block)  # noqa: E731
+    assert text("table", {"type": "table", "columns": ["A", "B"], "rows": [["x", None], [1, 2.5]]}) == \
+        "| A | B |\n| --- | --- |\n| x | – |\n| 1 | 2.5 |"
+    assert text("timeline", {"type": "timeline", "title": "Kyoto", "groups": [
+        {"label": "Day 1", "items": [{"time": "07:00", "title": "Fushimi Inari", "place": "Inari"}]}]}) == \
+        "**Kyoto**\n**Day 1**\n- 07:00 · Fushimi Inari (Inari)"
+    assert text("tasks", {"type": "tasks", "items": [
+        {"title": "Fix roof", "owner": "Leo", "due": "Fri", "status": "doing", "priority": "high"}]}) == \
+        "- [~] Fix roof — Leo, Fri, !high"
+    assert text("tiles", {"type": "tiles", "items": [
+        {"title": "Arashiyama", "subtitle": "Bamboo"}, {"title": "Nara"}]}) == "- Arashiyama: Bamboo\n- Nara"
+    assert text("kpis", {"type": "kpis", "items": [
+        {"label": "Revenue", "value": 72275, "unit": "₹Cr", "previous": 70223},
+        {"label": "Chargebacks", "value": None}]}) == "Revenue: 72,275 ₹Cr (▲ 2.9%)\nChargebacks: no data"

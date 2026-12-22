@@ -47,12 +47,10 @@ def test_long_table_cell_is_stored_whole(tmp_path):
     assert 121 <= len(cell) <= 500
     board_id = store.save(GOLDEN["long_table_cell"]["board"], root=tmp_path)
     assert store.load(board_id, root=tmp_path)[0]["rows"][0][1] == cell
-    # The drawing keeps 500 characters and wraps (#144); the text fallback still cuts a cell at MAX_CELL
-    # with an ellipsis. Pinned here as current behaviour, and recorded in experiments/0.6-salvage-measurements.md
-    # as a divergence for the shared core to settle, not silently changed by this experiment.
+    # One cell rule both halves (blocks/core.py CELL_MAX): drawing and text fallback keep up to 500
+    # characters whole, so this cell reads whole as text too. The chat message cap still applies above it.
     text = text_fallback.blocks_as_text(GOLDEN["long_table_cell"]["board"], limit=None)
-    assert cell not in text
-    assert "…" in text
+    assert cell in text
 
 
 def test_living_board_updates_in_place_and_keeps_its_ticks(tmp_path):

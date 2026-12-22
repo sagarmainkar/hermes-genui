@@ -8,6 +8,7 @@
 // an ⓘ, so a compact checklist with any item's details draws the normal rows instead (the ticks are the same).
 import { useId, type ReactNode } from "react";
 import { useStoredValue } from "../../core/blockState";
+import { itemCore } from "../../core/itemCore";
 import { useInfo } from "../../core/info/useInfo";
 import type { ChecklistBlock, ChecklistItem, ItemState } from "./read";
 import { InlineText } from "../../lib/InlineText";
@@ -22,11 +23,14 @@ const STATE_WORDS: Record<ItemState, string | undefined> = {
   skipped: "Skipped",
 };
 
-/** The compact strip has no room for a state word, so the button's label and title carry it. */
-function segmentName(item: ChecklistItem, on: boolean): string {
+/** The compact strip has no room for a state word, so the button's label and title carry it. The label is the
+ *  shared item contract's (core/itemCore.ts, mirroring blocks/core.py): the item's own title. */
+function segmentName(item: ChecklistItem, index: number, on: boolean): string {
+  const core = itemCore("checklist", item, index, { titleFields: ["text", "title"],
+    detail: item.note, unknown: ["owner", "note", "state"] });
   const state = on ? "done" : item.state ? STATE_WORDS[item.state]?.toLowerCase() ?? item.state : "not started";
   const sources = item.sourceIds?.length ? `, sources ${item.sourceIds.join(", ")}` : "";
-  return `${item.text}, ${state}${sources}`;
+  return `${core.accessibilityLabel}, ${state}${sources}`;
 }
 
 export function Checklist({ title, numbered, items, ticked, path, density }: ChecklistBlock) {
@@ -92,9 +96,9 @@ export function Checklist({ title, numbered, items, ticked, path, density }: Che
             return (
               <button type="button" key={index} role="checkbox" aria-checked={on}
                 aria-current={pointer === index ? "step" : undefined}
-                aria-label={segmentName(item, on)} title={segmentName(item, on)}
+                aria-label={segmentName(item, index, on)} title={segmentName(item, index, on)}
                 onClick={() => tap(index)} className={classes.join(" ").trim()}>
-                <span className="hb-sr">{segmentName(item, on)}</span>
+                <span className="hb-sr">{segmentName(item, index, on)}</span>
               </button>
             );
           })}

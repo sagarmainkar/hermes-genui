@@ -9,15 +9,22 @@ It is a reading contract, not a new wire format: stored boards keep their curren
 its own checker and drawing. ``item_core`` only normalises what is already there.
 """
 
+import re
 from dataclasses import dataclass
 
-from .common import first_of, has_text, safe_text
+from .common import CONTROL, first_of, fmt_num, has_text, is_number, md_escape, safe_text
 from .info_text import info_line
 
 # How an explicitly unknown value reads in a compact slot. A missing field is absence and reads as nothing;
 # a written null (or the word "unknown", where a block accepts it) is a measured gap and keeps its place.
 UNKNOWN_SLOT = "–"
 UNKNOWN_WORD = "unknown"
+
+# The one table-cell rule, both halves: a cell keeps up to 500 characters whole; longer text is cut between
+# words and ends in "…" (the drawing's CELL_MAX/cutAtWord, web/src/blocks/table/read.ts and core/fields.ts).
+# Text fallback and export inherit it here instead of cutting at 80: the chat message is already capped as a
+# whole (hooks/text_fallback.py LIMIT) and an export file should not silently lose cell text the board shows.
+CELL_MAX = 500
 
 
 @dataclass(frozen=True)
@@ -27,6 +34,7 @@ class ItemAction:
     label: str
     run: str = ""
     url: str = ""
+    ask: str = ""
 
 
 @dataclass(frozen=True)
@@ -109,19 +117,21 @@ def value_slot(item: dict, fields: tuple[str, ...], *, unknown_word_slot: bool =
 def _actions(item: dict) -> tuple[ItemAction, ...]:
     """The item's actions in reading order: its own run/url, then action, then secondary."""
     found = []
-    if has_text(item.get("run")) or has_text(item.get("url")):
+    if has_text(item.get("run")) or has_text(item.get("url")) or has_text(item.get("ask")):
         found.append(ItemAction(label=first_of(item, "title", "name", "label", "text"),
-                                run=safe_text(item.get("run")), url=safe_text(item.get("url"))))
+                                run=safe_text(item.get("run")), url=safe_text(item.get("url")),
+                                ask=safe_text(item.get("ask"))))
     for key in ("action", "secondary"):
         action = item.get(key)
         if isinstance(action, dict) and has_text(action.get("label")):
             found.append(ItemAction(label=safe_text(action.get("label"), 40),
-                                    run=safe_text(action.get("run")), url=safe_text(action.get("url"))))
+                                    run=safe_text(action.get("run")), url=safe_text(action.get("url")),
+                                    ask=safe_text(action.get("ask"))))
     return tuple(found)
 
 
 def item_core(kind: str, item: object, index: int, *,
-              title_fields: tuple[str, ...] = ("title", "name", "label", "text"),
+              title_fields: tuple[str, ...] = ("title", "name", "label", "text"), title_limit: int = 300,
               export_text: str = "", detail_indent: str = "  ",
               unknown: tuple[str, ...] = ()) -> ItemCore:
     """One collection item read through the shared contract.
@@ -132,7 +142,7 @@ def item_core(kind: str, item: object, index: int, *,
     A plain string item is a title-only item, as the blocks already read it.
     """
     row = {"title": item} if isinstance(item, str) else item if isinstance(item, dict) else {}
-    title = first_of(row, *title_fields)
+    title = first_of(row, *title_fields, limit=title_limit)
     own_id = safe_text(row.get("id"), 40) if has_text(row.get("id")) else ""
     identity = own_id or str(index)
     detail = info_line(row, detail_indent)
@@ -154,3 +164,30 @@ def item_core(kind: str, item: object, index: int, *,
         export_text=export_text,
         unknown_fields=gaps,
     )
+
+
+def cut_at_word(text: str, max_chars: int) -> str:
+    """Text cut to at most max_chars between words, ending in "…" when cut; mirrors web cutAtWord.
+
+    ("Rome, Paris, London and Berlin", 14) → "Rome, Paris…"; ("Host city?", 20) → "Host city?"
+    """
+    if len(text) <= max_chars:
+        return text
+    room = text[: max_chars - 1]
+    match = re.search(r"\s\S*$", room)
+    cut = room[: match.start()] if match and match.start() > max_chars / 2 else room
+    return re.sub(r"[\s,;:.–—-]+$", "", cut) + "…"
+
+
+def cell_text(value: object) -> str:
+    """One table cell as Markdown text under the shared CELL_MAX rule; pipes escaped, null reads blank here
+    (a plain table's written null is the unknown slot, which its renderer asks for explicitly).
+
+    "a|b" → "a\\|b"; 12 → "12"; None → ""; a 269-character cell → itself, whole
+    """
+    if is_number(value):
+        return fmt_num(value)
+    if not isinstance(value, str):
+        return ""
+    text = CONTROL.sub("", value).replace("\t", " ").replace("\n", " ").strip()
+    return md_escape(cut_at_word(text, CELL_MAX)).replace("|", "\\|")

@@ -1,7 +1,7 @@
 """tasks: work-order / action-item cards — a title, an owner, a due date, a status and a priority."""
 
 from .common import NO_SEND, acts_before_the_model, has_text, safe_text
-from .info_text import info_line
+from .core import item_core
 
 TASK_MAX = 40
 STATUSES = ("todo", "doing", "blocked", "done")
@@ -41,10 +41,12 @@ def text_tasks(block: dict) -> str:
     items = raw_items if isinstance(raw_items, list) else []
     box = {"done": "[x]", "doing": "[~]", "blocked": "[!]", "todo": "[ ]"}
     lines = []
-    for item in items[:TASK_MAX]:
+    for index, item in enumerate(items[:TASK_MAX]):
         if not (isinstance(item, dict) and has_text(item.get("title"))):
             continue
-        title = safe_text(item.get("title"), 120)
+        core = item_core("tasks", item, index, title_fields=("title",), title_limit=120,
+                         unknown=("owner", "due", "status", "priority"))
+        title = core.title
         status = safe_text(item.get("status"), 10).lower() if has_text(item.get("status")) else "todo"
         meta = [safe_text(item.get(k), 40) for k in ("owner", "due") if has_text(item.get(k))]
         priority = safe_text(item.get("priority"), 8)
@@ -52,6 +54,6 @@ def text_tasks(block: dict) -> str:
             meta.append(f"!{priority}")
         tail = f" — {', '.join(meta)}" if meta else ""
         lines.append(f"- {box.get(status, '[ ]')} {title}{tail}")
-        if details := info_line(item):
-            lines.append(details)
+        if core.detail:
+            lines.append(core.detail)
     return "\n".join(lines)

@@ -1,7 +1,7 @@
 """tiles: 2-8 cover cards, optionally interactive via ask or run."""
 
 from .common import NO_SEND, acts_before_the_model, has_text, safe_text
-from .info_text import info_line
+from .core import item_core
 
 
 def check_tiles(block: dict, path: str) -> list[tuple[str, str]]:
@@ -27,11 +27,13 @@ def text_tiles(block: dict) -> str:
     """"- Arashiyama: Bamboo" per card; a card without a subtitle is just its title."""
     items = block.get("items") if isinstance(block.get("items"), list) else []
     lines = []
-    for item in items[:8]:
-        title = safe_text(item.get("title")) if isinstance(item, dict) else ""
-        subtitle = safe_text(item.get("subtitle")) if title else ""
-        if title:
-            lines.append(f"- {title}: {subtitle}" if subtitle else f"- {title}")
-            if details := info_line(item):
-                lines.append(details)
+    for index, item in enumerate(items[:8]):
+        if not isinstance(item, dict):
+            continue
+        core = item_core("tiles", item, index, title_fields=("title",), unknown=("subtitle",))
+        subtitle = safe_text(item.get("subtitle")) if core.title else ""
+        if core.title:
+            lines.append(f"- {core.title}: {subtitle}" if subtitle else f"- {core.title}")
+            if core.detail:
+                lines.append(core.detail)
     return "\n".join(lines)
