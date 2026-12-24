@@ -102,6 +102,9 @@ describe("control", () => {
     expect(gaps.ucl).toBeCloseTo(58.8, 1);
     expect(of([5, 5, null, 9, 9]).ucl).toBeGreaterThan(9);
   });
+  it("leaves a reading on the limit itself unmarked, as the text does", () => {
+    expect(of([0.5, 0.5, 0.5, 0.635, 0.7]).outside).toBe(0);
+  });
   it("marks nothing when every reading is the same", () => {
     expect(of([0.1, 0.1, 0.1]).outside).toBe(0);
   });

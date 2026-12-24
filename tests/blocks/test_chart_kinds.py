@@ -118,6 +118,13 @@ def test_a_control_measures_the_change_across_a_gap():
     assert "n 8, 1 outside the limits (W10)" in text
 
 
+def test_a_control_text_agrees_with_the_drawing_on_the_limit_itself():
+    # The last reading sits on the upper limit, which the drawing leaves unmarked; 0.7 - mean rounds to just above it.
+    text = tf.blocks_as_text([chart("control", title="T", x=["a", "b", "c", "d", "e"],
+                                    series=[{"data": [0.5, 0.5, 0.5, 0.635, 0.7]}])])
+    assert "n 5, within the limits" in text
+
+
 def test_a_bubble_takes_two_series_names_and_a_non_numeric_x():
     good = chart(
         "bubble",

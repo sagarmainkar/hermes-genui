@@ -787,7 +787,7 @@ def _control_line(block: dict, series: dict) -> str:
     changes = [abs(b - a) for a, b in zip(vals, vals[1:])]
     reach = 2.66 * sum(changes) / len(changes) if changes else 0
     xs = block.get("x") if isinstance(block.get("x"), list) else []
-    out = [i for i, v in enumerate(data) if is_number(v) and reach > 0 and abs(v - mean) > reach]
+    out = [i for i, v in enumerate(data) if is_number(v) and reach > 0 and (v > mean + reach or v < mean - reach)]
     if not out:
         return f"mean {fmt_num(mean)}, n {len(vals)}, within the limits"
     names = [safe_text(xs[i]) if i < len(xs) else f"#{i + 1}" for i in out]
