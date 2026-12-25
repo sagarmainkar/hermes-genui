@@ -5,12 +5,13 @@ import math
 
 from ..blocks.chart import CHART_KINDS
 from ..blocks.common import align_word, board_address, follow_up_problems, follow_up_words, link_problems, link_words
+from ..blocks.notes import FIRST_LOOK, look_of, with_looks
 from ..core import advanced, drawn, store, surface
 from ..core.catalog_text import describe, icons_line, spec
 from ..core.catalog_text import menu as core_menu
 from ..core.guide import GUIDE
-from ..core.check import (IMAGE_URL_FIELDS, MAX_NESTING, check_blocks, child_lists, guess_kinds, too_deep,
-                          too_many_details)
+from ..core.check import (HOLDERS, IMAGE_URL_FIELDS, MAX_NESTING, check_blocks, child_lists, guess_kinds,
+                          too_deep, too_many_details)
 from ..core.info import info_lists
 
 __all__ = ["SHOW_BLOCKS_SCHEMA", "child_lists", "paste_instruction", "resolve_includes", "show_blocks",
@@ -107,6 +108,7 @@ def photos_in(block: dict) -> list[tuple[str, object]]:
     → [("cards.1.image", "https://a/z.jpg")]   (a card or list row without an image has nothing to check)
     {"type": "tiles", "items": [{"title": "Kyoto", "image": "https://a/k.jpg"}]} → [("items.0.image", "https://a/k.jpg")]
     {"type": "steps", "items": [{"title": "Attend", "image": "https://a/s.jpg"}]} → [("items.0.image", "https://a/s.jpg")]
+    {"type": "story", "slides": [{"title": "Kyoto", "image": "https://a/k.jpg"}]} → [("slides.0.image", "https://a/k.jpg")]
     {"type": "person", "name": "Ada", "image": "https://a/ada.jpg"}                 → [("image", "https://a/ada.jpg")]
     {"type": "person", "name": "Ada", "photo": "https://a/ada.jpg"}                 → [("photo", "https://a/ada.jpg")]
     (A photo inside details is found by unknown_photos, which walks the details' blocks as it does any child.)
@@ -122,7 +124,8 @@ def photos_in(block: dict) -> list[tuple[str, object]]:
     if kind == "image":
         field = next((k for k in IMAGE_URL_FIELDS if str(block.get(k, "")).startswith("https://")), None)
         return [(field, block[field])] if field else []
-    parts = {"flip": ("cards",), "list": ("items", "rows"), "tiles": ("items",), "steps": ("items",)}.get(kind)
+    parts = {"flip": ("cards",), "list": ("items", "rows"), "tiles": ("items",), "steps": ("items",),
+             "story": ("slides",)}.get(kind)
     if not parts:
         return []
     name = next((k for k in parts if isinstance(block.get(k), list)), None)
@@ -137,12 +140,19 @@ def _with_child_lists(block: dict, lists: dict[str, list]) -> dict:
 
     ({"type": "tabs", "tabs": [{"label": "A", "children": [inc]}]}, {"tabs.0.children": [chart]})
     → {"type": "tabs", "tabs": [{"label": "A", "children": [chart]}]}
+    A story's slides the same way, under "slides.0.children".
     """
     if "children" in lists:
         return {**block, "children": lists["children"]}
-    tabs = [{**tab, "children": lists[f"tabs.{j}.children"]} if f"tabs.{j}.children" in lists else tab
-            for j, tab in enumerate(block["tabs"])]
-    return {**block, "tabs": tabs}
+    # A tabs block or a story: the lists sit one level down, in each tab or slide.
+    holder = HOLDERS[block["type"]]
+    parts = []
+    for j, part in enumerate(block[holder]):
+        where = f"{holder}.{j}.children"
+        if where in lists:
+            part = {**part, "children": lists[where]}
+        parts.append(part)
+    return {**block, holder: parts}
 
 
 def unknown_photos(blocks: list, known: set[str], path: str = "") -> list[str]:
@@ -323,6 +333,7 @@ def show_blocks(params: dict, **kwargs) -> str:
         problems = [p for p in (too_deep(blocks), too_many_details(blocks)) if p]
     if problems:
         return _not_drawn(problems)
+    blocks = with_looks(blocks, look_of(store.last_note_look()) or FIRST_LOOK)
     # The board's own placement words ride beside its blocks; said or not, a block can override either one.
     word, text_word = align_word(params.get("align")), align_word(params.get("text_align"))
     envelope: dict = {}

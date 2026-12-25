@@ -49,6 +49,8 @@ export type ChartSpec = {
   stepped?: boolean;
   /** height in px, 120-480, for the drawing area. */
   height?: number;
+  /** Set by the drawing on a story's slide, never by the model: a few columns spread out to fill the slide. */
+  roomy?: true;
   /** gauge: the ends of its scale (default 0-100), and the target line to read the value against. */
   min?: number; max?: number; target?: number;
   /** gauge and bullet: the range ends behind the track, worst to best; drawn as quiet bands. */
