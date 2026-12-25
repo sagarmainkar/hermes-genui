@@ -67,8 +67,9 @@ function scrub(el: Element) {
  */
 export function cleanSvg(text: string, still = false): { svg: string; width: number; height: number } | null {
   if (typeof text !== "string" || typeof DOMParser === "undefined") return null;
-  // Counted in characters, as blocks/drawing.py counts them (an emoji is one).
-  if (Array.from(text).length > SVG_MAX) return null;
+  // Counted in characters, as blocks/drawing.py counts them (an emoji is one). `still` is asked of a drawing already
+  // cleaned, which the cleaning made a little longer than the model wrote it.
+  if (!still && Array.from(text).length > SVG_MAX) return null;
   // Read as written; a drawing whose root names no namespace is read again with SVG's added (a browser shows
   // nothing for it otherwise). One that names it in its own way (<svg:svg xmlns:svg=...>) is left as it is.
   let doc = new DOMParser().parseFromString(text.trim(), "image/svg+xml");

@@ -4,7 +4,7 @@
 import { useContext, useId, useMemo, useRef, useState, type PointerEvent } from "react";
 import type { Block } from "../../registry";
 import { InInfo } from "../../core/info/context";
-import { binTotals, changePct, chartLabel, chartScales, fmt, fmtSpan, isOrderedLabel, kindToDraw, stackSeries, totalAt, type ChartSpec } from "./chartData";
+import { binTotals, changePct, chartLabel, chartScales, fmt, fmtSpan, isMoment, kindToDraw, stackSeries, totalAt, type ChartSpec } from "./chartData";
 import { seriesEnds, xyLayout, xyTip, type XYLayout } from "./layout";
 import { useWidth } from "./useWidth";
 import { pickKeys } from "./pick";
@@ -164,7 +164,7 @@ function lastIndex(spec: ChartSpec): number {
 /** Whether a chart's columns are named things (cities, costs) rather than moments: then no column is "the latest". */
 function namesThings(spec: ChartSpec): boolean {
   if (spec.type !== "bar" && spec.type !== "combo") return false;
-  return !spec.x.every(isOrderedLabel);
+  return !spec.x.every(isMoment);
 }
 
 /** Where the big number is read when nothing is picked: a histogram's tallest bin, the tallest column of named things

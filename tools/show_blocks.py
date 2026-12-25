@@ -164,6 +164,8 @@ def unknown_photos(blocks: list, known: set[str], path: str = "") -> list[str]:
     → ["0.url: use only image URLs that find_photos or image_generate returned"]
     [{"type": "callout", "text": "Hi", "info": [{"type": "person", "name": "Ada", "image": "https://made.up/a.jpg"}]}]
     → ["0.info.0.image: use only image URLs that find_photos or image_generate returned"]
+    [{"type": "notes", "title": "T", "cover": {"type": "image", "url": "https://made.up/c.jpg"}, "sections": [...]}]
+    → ["0.cover.url: use only image URLs that find_photos or image_generate returned"]
     """
     problems = []
     for i, block in enumerate(blocks):
@@ -173,6 +175,10 @@ def unknown_photos(blocks: list, known: set[str], path: str = "") -> list[str]:
         for where, url in photos_in(block):
             if url not in known:
                 problems.append(f"{here}.{where}: use only image URLs that find_photos or image_generate returned")
+        # A note's cover is one block, not a list of them, so child_lists does not name it.
+        if block.get("type") == "notes" and isinstance(block.get("cover"), dict):
+            on_cover = unknown_photos([block["cover"]], known)
+            problems += [f"{here}.cover{problem.removeprefix('0')}" for problem in on_cover]
         for where, children in child_lists(block) + info_lists(block):
             problems += unknown_photos(children, known, f"{here}.{where}.")
     return problems

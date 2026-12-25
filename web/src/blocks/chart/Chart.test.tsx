@@ -571,6 +571,10 @@ describe("the big number over columns of named things", () => {
     expect(container.querySelector(".hb-chart-big")!.textContent).toBe("486");
     expect(container.querySelector(".hb-chart-at")!.textContent).toBe("Rohan");
   });
+  it("stays the latest one's when the columns are weekdays, though such bars could lie down", () => {
+    const { container } = render(<Blocks blocks={bars(["Mon", "Tue", "Wed", "Thu"], [612, 845, 790, 640])} />);
+    expect(container.querySelector(".hb-chart-big")!.textContent).toBe("640");
+  });
   it("stays the latest one's when the columns are months", () => {
     const { container } = render(<Blocks blocks={bars(["Mar", "Apr", "May", "Jun"], [612, 845, 790, 640])} />);
     expect(container.querySelector(".hb-chart-big")!.textContent).toBe("640");

@@ -95,6 +95,11 @@ describe("cleanSvg", () => {
     const twice = cleanSvg(cleanSvg(moving)!.svg, true)!.svg;
     expect(twice.match(/ color="/g)?.length).toBe(1);
     expect(twice.match(/font-family="/g)?.length).toBe(1);
+    // One written close to the limit is over it once cleaned; it is stilled all the same.
+    const long = svg(`<circle r="4"><animate attributeName="r" values="3;4" dur="2s"/></circle><text>${"a".repeat(19800)}</text>`);
+    const once = cleanSvg(long)!.svg;
+    expect(once.length).toBeGreaterThan(20000);
+    expect(cleanSvg(once, true)!.svg).not.toContain("<animate");
   });
 });
 

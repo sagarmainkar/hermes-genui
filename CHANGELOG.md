@@ -21,6 +21,8 @@ All notable changes to this plugin. Versions follow [Semantic Versioning](https:
 - A story holds up to twelve slides.
 - Presenting, the bars and the pointer go away after a moment and only the slide is left; moving the mouse brings them
   back. A chart opened over a slide, or a hidden page, holds "Play".
+- A block's details (its ⓘ) open over the slide while presenting.
+- A clicker's keys go on working after a press on an empty corner of the screen.
 - Blocks fit a slide: long timelines take two columns, a flow runs across, a calculator stands beside its chart, and a
   block's own title is a quiet label. What still does not fit a phone scrolls, with a fade at its foot.
 - A drawing takes the new text colour when the colour round it changes (a slide's theme, a dark slide before a light
@@ -33,11 +35,13 @@ All notable changes to this plugin. Versions follow [Semantic Versioning](https:
 
 - **A table's `bar` column drew every bar the same length.** Each is now its share of the column's scale (`max`, or the largest value).
 - **The big number over a bar chart of named things** (people, costs, cities) was the last bar's, with no name. It is now
-  the tallest bar's, with its name beside it. Months, quarters and years still show the latest.
+  the tallest bar's, with its name beside it. Months, quarters, years,
+  weekdays and times of day still show the latest.
 - **With Advanced rendering off, asking for a widget beside other blocks** answered only that the setting is off, and the
   model took all drawing to be off. The other blocks' fields now come too.
 - `layers`: the guide says the bottom layer comes first; the Earth came out upside down.
 - A timeline's time that is a long word ("Afternoon") stays on one line.
+- A picture on a note's cover must come from `find_photos` or `image_generate`, as every other picture must.
 - A headline tile shows a year before 1800 as a year when its label says so ("First drafted 1796").
 
 ### Books that show as much as they tell

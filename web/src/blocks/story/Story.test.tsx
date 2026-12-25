@@ -345,6 +345,74 @@ describe("Story, presented full screen: with other things on the page", () => {
     popLayer(other);
   });
 
+  it("opens a block's details inside the full screen, closes them with a press that turns no slide, and with the slide", () => {
+    let width = 1200;
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+      let box = [0, 0, 0, 0];
+      if (this.matches("dialog, .hb-blocks")) box = [0, 0, width, 800];
+      if (this.matches(".hb-info-mark")) box = [40, 100, 22, 22];
+      if (this.matches(".hb-info-panel")) box = [0, 0, 340, 300];
+      return new DOMRect(...box);
+    });
+    try {
+      const noted = { type: "callout", text: "Open daily", info: [{ type: "text", text: "Not on Diwali" }], info_title: "Hours" };
+      const deck = { type: "story", slides: [{ title: "Visit", children: [noted] }, { title: "End" }] };
+      const { container } = render(<Blocks blocks={readBlocks([deck])} />);
+      fireEvent.click(screen.getByRole("button", { name: "Present" }));
+      const full = screenOf(container)!;
+      const at = () => full.querySelector(".hb-story-showing")?.getAttribute("data-at");
+      const panel = () => container.querySelector(".hb-info-panel");
+      const open = () => fireEvent.click(within(full).getByRole("button", { name: /^Details/ }));
+      open();
+      expect(panel()?.parentElement).toBe(full);
+      expect(panel()?.textContent).toContain("Not on Diwali");
+      // The keys are the details' while they are open, and Escape closes them alone.
+      fireEvent.keyDown(panel()!, { key: "ArrowRight" });
+      expect(at()).toBe("0");
+      fireEvent.keyDown(panel()!, { key: "Escape" });
+      expect(panel()).toBeNull();
+      expect(screenOf(container)).not.toBeNull();
+      // A press on the slide closes them and turns nothing; the next one goes on.
+      open();
+      const track = full.querySelector(".hb-story-track") as HTMLElement;
+      const press = () => { fireEvent.pointerDown(track); fireEvent.click(track, { clientX: 900 }); };
+      press();
+      expect(panel()).toBeNull();
+      expect(at()).toBe("0");
+      press();
+      expect(at()).toBe("1");
+      // Left by its slide's own button, a slide takes its details with it.
+      fireEvent.click(within(full).getByLabelText("Previous slide"));
+      open();
+      fireEvent.click(within(full).getByLabelText("Next slide"));
+      expect(panel()).toBeNull();
+      // On a narrow screen the details stand in the slide itself, and a tap beside them goes on.
+      fireEvent.click(within(full).getByLabelText("Close"));
+      width = 400;
+      fireEvent.click(screen.getByLabelText("Previous slide"));
+      fireEvent.click(screen.getByRole("button", { name: "Present" }));
+      const narrow = screenOf(container)!;
+      fireEvent.click(within(narrow).getByRole("button", { name: /^Details/ }));
+      expect(narrow.querySelector(".hb-info-peek")).not.toBeNull();
+      const row = narrow.querySelector(".hb-story-track") as HTMLElement;
+      fireEvent.pointerDown(row);
+      fireEvent.click(row, { clientX: 900 });
+      expect(narrow.querySelector(".hb-story-showing")?.getAttribute("data-at")).toBe("1");
+      expect(narrow.querySelector(".hb-info-peek")).toBeNull();
+    } finally {
+      vi.restoreAllMocks();
+    }
+  });
+
+  it("hears the keys with the focus on the screen itself, as after a press on an empty corner", () => {
+    const { container } = draw();
+    fireEvent.click(screen.getByRole("button", { name: "Present" }));
+    const full = screenOf(container)!;
+    expect(full.tabIndex).toBe(-1);
+    fireEvent.keyDown(full, { key: "PageDown" });
+    expect(full.querySelector(".hb-story-showing")?.getAttribute("data-at")).toBe("1");
+  });
+
   it("draws the card's slides afresh when the full screen is left, so their blocks show what was done there", () => {
     const { container } = draw();
     const before = slides(container)[0];

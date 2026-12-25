@@ -11,6 +11,9 @@ import { useContext, useEffect, useLayoutEffect, useRef, useState, type CSSPrope
 import type { DrawChildren } from "../../core/types";
 import { useStoredValue } from "../../core/blockState";
 import { BlockActions } from "../../host/actions";
+import { InfoBoard, useInfoBoard } from "../../core/info/InfoBoard";
+import { BoardInfoPanel } from "../../core/info/InfoPanel";
+import { BoardInfoSheet } from "../../core/info/InfoSheet";
 import { isTopLayer, popLayer, pushLayer } from "../../core/overlays";
 import { RenderCapabilities, useRemoteImages } from "../../core/renderCapabilities";
 import { formatWithUnit } from "../../lib/format";
@@ -128,6 +131,7 @@ function Deck({ title, slides, transition, draw, theme, pickTheme, showing, onLe
   const [idle, setIdle] = useState(false);
   // The screen's place among the layers over the page (core/overlays.ts), and whether the whole screen is ours.
   const layer = useRef(0);
+  const pressedUnderALayer = useRef(false);
   const filled = useRef(showing?.filled ?? false);
   const count = slides.length;
   // A live update can leave fewer slides than the row had been swiped past: it then rests on the last one.
@@ -165,9 +169,14 @@ function Deck({ title, slides, transition, draw, theme, pickTheme, showing, onLe
     const keepOpenUnderALayer = (event: globalThis.KeyboardEvent) => {
       if (event.key === "Escape" && !isTopLayer(mine)) event.preventDefault();
     };
+    // A press that closes what lies over the slide (a panel of details) is not also a tap on the slide (onTap). Heard
+    // before that layer hears it, while it is still up.
+    const noteWhatItMeets = () => { pressedUnderALayer.current = !isTopLayer(mine); };
     window.addEventListener("keydown", keepOpenUnderALayer, true);
+    window.addEventListener("pointerdown", noteWhatItMeets, true);
     return () => {
       window.removeEventListener("keydown", keepOpenUnderALayer, true);
+      window.removeEventListener("pointerdown", noteWhatItMeets, true);
       popLayer(mine);
       if (typeof box.close === "function" && box.open) box.close();
     };
@@ -318,7 +327,7 @@ function Deck({ title, slides, transition, draw, theme, pickTheme, showing, onLe
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [playing, resting, count, wait, pointsOut, points]);
 
-  function onKey(event: KeyboardEvent<HTMLDivElement>) {
+  function onKey(event: KeyboardEvent<HTMLElement>) {
     // A block on the slide that used the key itself (a chart stepping to its next bar) keeps it.
     if (event.defaultPrevented) return;
     const target = event.target as Element;
@@ -342,6 +351,7 @@ function Deck({ title, slides, transition, draw, theme, pickTheme, showing, onLe
   // selected words is for them.
   function onTap(event: MouseEvent<HTMLDivElement>) {
     if (!fullScreen || event.defaultPrevented) return;
+    if (pressedUnderALayer.current && isTopLayer(layer.current)) return;   // the press closed what lay over the slide
     const target = event.target as Element;
     if (target.closest("button, a, input, select, textarea, summary, .hb-story-block")) return;
     if (window.getSelection()?.toString()) return;
@@ -396,17 +406,12 @@ function Deck({ title, slides, transition, draw, theme, pickTheme, showing, onLe
   let cardClass = "hb-story-card";
   if (theme === "ink" || flooded) cardClass = "hb-story-card dark";
   let trackKeys: typeof onKey | undefined = onKey;
-  let screenKeys: typeof onKey | undefined;
-  if (fullScreen) {
-    // Full screen, the keys work wherever the focus is.
-    trackKeys = undefined;
-    screenKeys = onKey;
-  }
+  if (fullScreen) trackKeys = undefined;   // the whole screen hears them (the dialog, below)
   const opensWithItsTitle = slides[0].cover || layouts[0] === "title";
   let said = `Slide ${resting + 1} of ${count}: ${slides[resting].title}`;
   if (fullScreen && points > 1) said += `, point ${pointsOut} of ${points}`;
   const story = (
-    <div className={className} data-at={resting} data-playing={playing} data-deck={theme} data-flood={flooded} data-idle={fullScreen && idle} ref={root} onKeyDown={screenKeys}>
+    <div className={className} data-at={resting} data-playing={playing} data-deck={theme} data-flood={flooded} data-idle={fullScreen && idle} ref={root}>
       {title && !fullScreen && !opensWithItsTitle && <div className="hb-card-title">{title}</div>}
       <div className={cardClass} role="group" aria-roledescription="story" aria-label={name}>
         <div className="hb-story-progress">
@@ -459,21 +464,40 @@ function Deck({ title, slides, transition, draw, theme, pickTheme, showing, onLe
     </div>
   );
   if (!showing) return story;
-  // Escape closes a modal dialog by itself (onCancel); the story is closed our way, so the card learns the slide.
+  // The full screen keeps details of its own (InfoBoard), drawn inside it: the board's panel lies under it, where
+  // nobody sees it. Escape closes a modal dialog by itself (onCancel); the story is closed our way, so the card learns
+  // the slide.
+  // The keys work wherever the focus is, but in open details they are the details'. A press on an empty corner puts the
+  // focus on the dialog (tabIndex), not on the page behind it, where no key would be heard.
   return (
-    <dialog className="hb-story-show" ref={screen} aria-label={name} style={{ "--hb-story-ground": showing.ground } as CSSProperties}
-      onCancel={(event) => {
-        event.preventDefault();
-        leave();
-      }}
-      // Closed some other way (a host's own close): the card must still learn of it. A close that arrives after the
-      // dialog was opened again (as a development build does on purpose) is not one.
-      onClose={(event) => {
-        if (!event.currentTarget.open) leave();
-      }}>
-      {story}
-    </dialog>
+    <InfoBoard boardRef={screen}>
+      <dialog className="hb-story-show" ref={screen} tabIndex={-1} aria-label={name} style={{ "--hb-story-ground": showing.ground } as CSSProperties}
+        onKeyDown={(event) => {
+          if (!(event.target as Element).closest("[role=dialog]")) onKey(event);
+        }}
+        onCancel={(event) => {
+          event.preventDefault();
+          leave();
+        }}
+        // Closed some other way (a host's own close): the card must still learn of it. A close that arrives after the
+        // dialog was opened again (as a development build does on purpose) is not one.
+        onClose={(event) => {
+          if (!event.currentTarget.open) leave();
+        }}>
+        <DetailsOfThisSlide at={resting} />
+        {story}
+        <BoardInfoPanel />
+        <BoardInfoSheet />
+      </dialog>
+    </InfoBoard>
   );
+}
+
+/** Closes open details when the slide they belong to is left. */
+function DetailsOfThisSlide({ at }: { at: number }) {
+  const { close } = useInfoBoard();
+  useEffect(() => close(), [at, close]);
+  return null;
 }
 
 function Cross() {

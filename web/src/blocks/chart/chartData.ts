@@ -131,6 +131,26 @@ export function isOrderedLabel(label: string | number): boolean {
   return ORDERED.some((re) => re.test(text));
 }
 
+// Labels that are moments too, though bars of them may lie down: weekdays, times of day, half years, estimates.
+const MOMENTS = [
+  "(mon|tues?|wed(nes)?|thu(rs?)?|fri|sat(ur)?|sun)(day)?",// Mon, Tuesday
+  "\\d{1,2}(:\\d{2})?\\s*(am|pm)",                      // 9am, 9:30 pm
+  "\\d{1,2}:\\d{2}",                                    // 18:00
+  `h[12](\\s*[-'’]?\\s*${FY})?`,                        // H1, H2 2025
+  `${FY}\\s*-?\\s*h[12]`,                               // FY25 H1
+  `(fy\\s*)?${YEAR}\\s*[efp]`,                          // 2026E, FY26F
+  "\\d{4}s",                                            // 1990s
+  "w\\d{1,2}",                                          // W12
+  "yesterday|today|tomorrow|now",
+].map((p) => new RegExp(`^(${p})$`, "i"));
+
+/** Whether a label is a moment, so the last of them is the latest.
+ *  "Mar 2025" → true;  "Fri" → true;  "9am" → true;  "H1 2025" → true;  "Asha" → false;  "Sunil" → false */
+export function isMoment(label: string | number): boolean {
+  const text = String(label).trim();
+  return isOrderedLabel(text) || MOMENTS.some((re) => re.test(text));
+}
+
 /**
  * The kind a chart is drawn as: a bar chart lies down (hbar) when its labels read better as rows, unless they have
  * a natural order (months, quarters, years, dates), which always stay columns. Rows when any label is longer than 12

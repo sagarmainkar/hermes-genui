@@ -414,6 +414,7 @@
   background: var(--hb-story-ground, Canvas);
   color: var(--hb-ink);
 }
+.hb-story-show:focus { outline: none; }
 .hb-story-show::backdrop { background: rgba(0, 0, 0, 0.5); }
 .hb-story-showing { height: 100%; background: var(--hb-story-paper, var(--hb-story-ground, Canvas)); transition: background-color 0.28s ease; }
 .hb-story-showing > .hb-story-card {
