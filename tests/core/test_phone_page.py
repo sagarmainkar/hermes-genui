@@ -53,6 +53,23 @@ def test_a_projects_git_leaves_the_pages_out_and_a_file_of_the_users_stays(board
     assert ignore.read_text() == "mine\n"
 
 
+def test_a_link_in_the_chats_folder_never_sends_a_page_elsewhere(board, tmp_path):
+    block_id, work, root = board
+    away, kept = tmp_path / "away", tmp_path / "kept.txt"
+    away.mkdir()
+    kept.write_text("mine")
+    (work / "genui-boards").symlink_to(away, target_is_directory=True)
+    assert page.write_page(block_id, str(work), root) is None and list(away.iterdir()) == []
+    (work / "genui-boards").unlink()
+    (work / "genui-boards").mkdir()
+    for name in (f"{block_id}.html", f"{block_id}.part"):
+        (work / "genui-boards" / name).symlink_to(kept)
+    (work / "genui-boards" / ".gitignore").symlink_to(tmp_path / "not-there.txt")
+    made = page.write_page(block_id, str(work), root)
+    assert made.is_file() and not made.is_symlink()
+    assert kept.read_text() == "mine" and not (tmp_path / "not-there.txt").exists()
+
+
 @pytest.mark.parametrize("cwd", ["", ".", "no/such", "/no/such/folder"])
 def test_no_working_folder_means_no_page(board, cwd):
     block_id, _, root = board

@@ -14,8 +14,11 @@ Three things differ from the page served at /blocks/{id}/page:
 """
 
 import base64
+import contextlib
 import html
+import os
 import re
+import tempfile
 import zlib
 from collections.abc import Callable
 from pathlib import Path
@@ -165,12 +168,20 @@ def write_page(block_id: str, cwd: str, root: Path | None = None) -> Path | None
             return None
         target = folder / FOLDER / f"{block_id}.html"
         target.parent.mkdir(exist_ok=True)
+        if target.parent.is_symlink():  # a project's own link would send the pages somewhere else
+            return None
         ignore = target.parent / ".gitignore"  # the chat's folder may be a project: its git leaves the pages out
-        if not ignore.exists():
-            ignore.write_text("*\n")
-        part = target.with_suffix(".part")
-        part.write_bytes(document)
-        part.replace(target)
+        with contextlib.suppress(FileExistsError):
+            with ignore.open("x") as made:  # "x": never through a link, nor over the user's own
+                made.write("*\n")
+        handle, part = tempfile.mkstemp(dir=target.parent, suffix=".part")  # a new file, so never one that is a link
+        try:
+            with os.fdopen(handle, "wb") as made:
+                made.write(document)
+            Path(part).replace(target)
+        except OSError:
+            Path(part).unlink(missing_ok=True)
+            raise
         _drop_oldest(target.parent)
     except Exception:  # the reply still has its text
         return None

@@ -1165,3 +1165,15 @@ def test_another_page_of_the_users_is_left_alone(monkeypatch):
     monkeypatch.setattr(tf.surface, "phone_reader", lambda session_id="": True)
     reply = 'Your site:\n\n::preview{file="/w/site/index.html"}'
     assert tf.text_only(response_text=reply, session_id="s", platform="desktop") is None
+
+
+def test_an_example_in_a_code_block_does_not_stand_for_the_board(stored, monkeypatch):
+    monkeypatch.setattr(tf.phone_page, "preview_line", page_of)
+    monkeypatch.setattr(tf.surface, "phone_reader", lambda session_id="": False)
+    tag = f'::blocks{{id="{stored}"}}'
+    example = f"```\n{tag}\n{page_of(stored)}\n```"
+    reply = f"The line looks like this:\n\n{example}\n\n{page_of(stored)}"
+    assert tf.text_only(response_text=reply, session_id="s", platform="desktop") == (
+        f"The line looks like this:\n\n{example}\n\n{tag}")
+    assert tf._code_spans("Hi\n```\nx\n```\nBye") == [(3, 13)]
+    assert tf._code_spans("a\n~~~~\n~~~\nb") == [(2, 13)]  # a shorter run doesn't close it

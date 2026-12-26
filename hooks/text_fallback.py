@@ -175,17 +175,43 @@ def replace_tags(text: str, load=store.load) -> str:
     return TAG.sub(lambda match: _board_text(match.group(1), load), text)
 
 
+def _code_spans(text: str) -> list[tuple[int, int]]:
+    """Where the fenced code blocks of a reply start and end; one left open runs to the end.
+
+    "Hi\n```\nx\n```\nBye" → [(3, 13)]
+    """
+    spans: list[tuple[int, int]] = []
+    fence, start, at = "", 0, 0
+    for line in text.split("\n"):
+        mark = FENCE.match(line.rstrip("\r"))
+        after = at + len(line) + 1
+        if mark and not fence:
+            fence, start = mark.group(1), at
+        elif mark and mark.group(1).startswith(fence) and not mark.group(2).strip():
+            spans.append((start, after))
+            fence = ""
+        at = after
+    return spans + [(start, at)] if fence else spans
+
+
 def _pages_as_tags(text: str) -> str:
     """The reply with each page line the model wrote itself as its board's tag, so that every reader gets the board in
     their own form. A board already in the reply isn't repeated.
 
     'Up 2%.\n::preview{file="/home/me/genui-boards/7f3a09bc.html"}' → 'Up 2%.\n::blocks{id="7f3a09bc"}'
     '::blocks{id="7f3a09bc"}\n::preview{file="/home/me/genui-boards/7f3a09bc.html"}' → '::blocks{id="7f3a09bc"}\n'
-    '::preview{file="/home/me/site/index.html"}' → unchanged
+    '::preview{file="/home/me/site/index.html"}' → unchanged;  a line inside a code block → unchanged
     """
-    there = {match.group(1) for match in TAG.finditer(text)}
+    code = _code_spans(text)
+
+    def in_code(match: re.Match) -> bool:
+        return any(start <= match.start() < end for start, end in code)
+
+    there = {match.group(1) for match in TAG.finditer(text) if not in_code(match)}
 
     def swap(match: re.Match) -> str:
+        if in_code(match):
+            return match.group(0)
         if match.group(1) in there:
             return ""
         there.add(match.group(1))
