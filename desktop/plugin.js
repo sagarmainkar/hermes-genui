@@ -18397,6 +18397,23 @@ function cornerOf(block, tag) {
   left = maxLeft >= minLeft ? Math.min(Math.max(left, minLeft), maxLeft) : minLeft;
   return { left: Math.max(left, 0), top: Math.max(top, 0) };
 }
+var MARK_END = 42;
+function markShift(mark, tag, moved = 0) {
+  const right = mark.right + moved;
+  const under = right > tag.right - MARK_END && mark.bottom > tag.top && mark.top < tag.top + GLOBAL_BAND - EXPORT_INSET;
+  return under ? Math.round(right - (tag.right - MARK_END)) : 0;
+}
+function clearMarks(board, host2) {
+  const tag = host2.getBoundingClientRect();
+  for (const mark of board.querySelectorAll(":not(.hb-info-corner) > .hb-info-mark")) {
+    const holder = mark.parentElement;
+    const moved = parseFloat(holder.style.getPropertyValue("--hb-info-shift")) || 0;
+    const shift = markShift(mark.getBoundingClientRect(), tag, moved);
+    if (shift === moved) continue;
+    if (shift) holder.style.setProperty("--hb-info-shift", `${shift}px`);
+    else holder.style.removeProperty("--hb-info-shift");
+  }
+}
 function useExportChrome(args) {
   const { blocks, stored: stored3, boardId: boardId2, drawnVersion, getBoard, getHost } = args;
   const actions = useContext50(BlockActions);
@@ -18430,6 +18447,7 @@ function useExportChrome(args) {
       setUnresolved(false);
       return;
     }
+    clearMarks(board, host2);
     const out = [];
     const measure = (block, root, kind) => {
       const r = root.getBoundingClientRect();
@@ -20861,7 +20879,7 @@ var kpis_default = `/* Headline numbers */
 /* A tile with details: a tap anywhere on it opens them, the \u24D8 is in its top-right corner (the label keeps clear of it),
    and the open details take the one place after the row (core/info/ItemPeek.tsx). */
 .hb-kpi-info { position: relative; cursor: pointer; }
-.hb-kpi-info > .hb-kpi-label { padding-inline-end: 22px; }
+.hb-kpi-info > .hb-kpi-label { padding-inline-end: calc(22px + var(--hb-info-shift, 0px)); }
 .hb-kpi-info > .hb-info-mark { position: absolute; top: 8px; right: 8px; }
 `;
 
@@ -21876,6 +21894,12 @@ var story_default = `/* A story (Story.tsx): slides like a presentation's. A sli
 .hb-story-card[data-shape="tall"] .hb-story-block .hb-kpi:last-child:nth-child(odd) { grid-column: 1 / -1; }
 .hb-story-card[data-shape="tall"] .hb-story-block .hb-kpis { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .hb-story-card[data-shape="tall"] .hb-story-block .hb-kpi { padding: 12px; }
+/* Flash cards two to a row on a phone, as on a book's page: one under another, five of them are taller than the slide. */
+.hb-story-card[data-shape="tall"] .hb-story-block .hb-flip-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.hb-story-card[data-shape="tall"] .hb-story-block .hb-flip-inner { min-height: 104px; }
+.hb-story-card[data-shape="tall"] .hb-story-block .hb-flip-face { padding: 8px 11px; gap: 3px; }
+.hb-story-card[data-shape="tall"] .hb-story-block .hb-flip-question { font-size: calc(13.5 * var(--hb-px, 1px)); line-height: 1.3; }
+.hb-story-card[data-shape="tall"] .hb-story-block .hb-flip-answer { font-size: calc(12.5 * var(--hb-px, 1px)); line-height: 1.35; }
 
 /* A phone held upright: one column, the type a little smaller. */
 .hb-story-card[data-shape="tall"] .hb-story-body { height: calc(100% - 38 * var(--hb-story-u)); padding: calc(26 * var(--hb-story-u)) calc(22 * var(--hb-story-u)) calc(4 * var(--hb-story-u)); }
@@ -22934,6 +22958,14 @@ var notes_default = `/* Notes (Notes.tsx): a study note set like a book, a page 
   /* A sideways swipe that starts on a figure turns the page, as one on the text does. */
   touch-action: pan-y;
 }
+/* A timeline longer than a page runs on to the next one, a stop at a time, as the text does. (Blocks, because a column
+   does not part a flex box in every browser.) */
+.hb-notes-figure[data-kind="timeline"] { max-height: none; overflow: visible; }
+.hb-notes-figure :is(.hb-timeline, .hb-timeline-group) { display: block; }
+.hb-notes-figure .hb-timeline > * + * { margin-top: 14px; }
+/* A day's name stays with its first stop. */
+.hb-notes-figure .hb-timeline-group > .hb-chip { display: flex; width: fit-content; break-after: avoid; }
+.hb-notes-figure .hb-stop { break-inside: avoid; }
 /* A plate: a figure to look at for a while (a picture, a film of numbers), on a page of its own after its chapter's text, in the middle of the page and
    shown whole. */
 .hb-notes-plate {
@@ -22971,6 +23003,8 @@ var notes_default = `/* Notes (Notes.tsx): a study note set like a book, a page 
 .hb-notes-figure .hb-table :is(td, th) { min-width: 0; padding-inline: 8px; font-size: calc(12.5 * var(--hb-px, 1px)); line-height: 1.35; white-space: normal; overflow-wrap: break-word; }
 .hb-notes-figure .hb-table td.hb-num { white-space: nowrap; }
 .hb-notes-figure .hb-table th button { height: auto; min-height: 30px; padding: 5px 0; line-height: 1.25; letter-spacing: 0; text-align: left; white-space: normal; }
+/* Four headline numbers stand two and two, so none is left alone on a line. */
+.hb-notes-figure .hb-kpis:has(> :nth-child(4):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .hb-notes-figure .hb-flip-grid { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; }
 .hb-notes-figure .hb-flip-inner { min-height: 104px; }
 .hb-notes-figure .hb-flip-face { padding: 9px 11px; gap: 4px; }
@@ -23496,7 +23530,8 @@ var looks_default = `/* The looks of a note (looks.ts): newsprint, a cloth-bound
   color: var(--hb-ink);
 }
 /* Two headline numbers stand side by side on a phone's page too. */
-.hb-notes[data-paper] .hb-notes-figure .hb-kpis { grid-template-columns: repeat(auto-fit, minmax(calc(120 * var(--hb-px, 1px)), 1fr)); gap: 0 calc(16 * var(--hb-px, 1px)); }
+.hb-notes[data-paper] .hb-notes-figure .hb-kpis:not(:has(> :nth-child(4):last-child)) { grid-template-columns: repeat(auto-fit, minmax(calc(120 * var(--hb-px, 1px)), 1fr)); }
+.hb-notes[data-paper] .hb-notes-figure .hb-kpis { gap: 0 calc(16 * var(--hb-px, 1px)); }
 /* The names above a film reach 6px past its card; a page has no card to reach into. */
 .hb-notes[data-paper] .hb-notes-figure .hb-motion-legend { margin-inline: 0; }
 .hb-notes[data-paper] .hb-notes-figure:not([data-kind="image"]) { border-top: 1px solid var(--hb-line-strong); border-bottom: 1px solid var(--hb-line-strong); }
@@ -24150,6 +24185,9 @@ var info_default = `/* Details (core/info): the \u24D8 mark an item or a block w
   cursor: pointer;
   transition: background 0.15s ease, color 0.15s ease;
 }
+/* The item at the end of a board's first row: its mark moves left of the board's own buttons (host/ExportChrome.tsx
+   measures it and says how far). */
+:not(.hb-info-corner) > .hb-info-mark { translate: calc(-1 * var(--hb-info-shift, 0px)); }
 .hb-info-mark::after { content: ""; position: absolute; inset: -9px; border-radius: 999px; }
 .hb-info-mark:hover { background: var(--hb-accent-soft); color: var(--hb-accent-ink); }
 .hb-info-mark:focus-visible { outline: 2px solid var(--hb-accent); outline-offset: 2px; }

@@ -29,6 +29,9 @@
   cursor: pointer;
   transition: background 0.15s ease, color 0.15s ease;
 }
+/* The item at the end of a board's first row: its mark moves left of the board's own buttons (host/ExportChrome.tsx
+   measures it and says how far). */
+:not(.hb-info-corner) > .hb-info-mark { translate: calc(-1 * var(--hb-info-shift, 0px)); }
 .hb-info-mark::after { content: ""; position: absolute; inset: -9px; border-radius: 999px; }
 .hb-info-mark:hover { background: var(--hb-accent-soft); color: var(--hb-accent-ink); }
 .hb-info-mark:focus-visible { outline: 2px solid var(--hb-accent); outline-offset: 2px; }
