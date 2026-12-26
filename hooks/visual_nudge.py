@@ -154,10 +154,15 @@ REMINDER = (
     "write HTML or use ::preview widgets.]"
 )
 
-# A Desktop-labelled session whose message came from a Hermes phone app, which shows tags as text (#4).
+# What a phone turn is told, whatever the wording: the phone app can't draw boards, so the answer is text —
+# every fact in words, decision first. A known phone turn gets this regardless of the wording, not only when
+# the words hit a keyword list — the frozen Desktop section is per-session and still says "draw", so a message
+# can be a board ask without using those words. The decision uses the announced kind, not the device or
+# browser width. (A web app turn draws like Desktop and is told to draw; only the phone apps get this.)
 PHONE_REMINDER = (
-    "[This message came from the Hermes phone app, which can't draw boards. Answer in Markdown instead (a table works "
-    "well for comparisons): don't call show_blocks and don't write ::blocks tags.]"
+    "[This message came from the Hermes phone app, which can't draw boards. Answer in Markdown instead "
+    "(a table works well for comparisons): don't call show_blocks and don't write ::blocks tags. "
+    "Every fact in words, decision first.]"
 )
 
 # With the menu guide (#42), the reminder also asks for the blocks' fields first.
@@ -211,7 +216,7 @@ def visual_nudge(user_message: object = "", platform: str = "", **kwargs) -> str
     drawn.forget(str(kwargs.get("session_id") or ""))  # a new message: last turn's boards are settled
     if platform not in DRAWING_PLATFORMS:
         return None
-    if surface.phone_turn():  # the session draws, but this message came from a phone app that can't
+    if surface.phone_turn():  # the session draws, but this message came from a phone client that can't
         return PHONE_REMINDER
     text = _text_of(user_message)
     if ASSISTANT.search(text):

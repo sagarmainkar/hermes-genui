@@ -1,5 +1,6 @@
 import importlib
 import json
+import re
 
 import pytest
 
@@ -705,7 +706,7 @@ def test_long_board_is_cut_at_a_block_boundary():
     blocks = [{"type": "text", "text": f"{i:03d} " + "x" * 200} for i in range(40)]
     out = tf.blocks_as_text(blocks)
     assert len(out) <= 3500
-    assert out.endswith("\n\n… (more in Hermes Desktop)")
+    assert re.search(r"\n\n… \(\d+ more parts in Hermes Desktop\)$", out)
     kept = out.split("\n\n")[:-1]
     assert all(len(piece) == 204 for piece in kept)
 
@@ -715,7 +716,7 @@ def test_one_huge_block_keeps_its_first_lines():
     out = render({"type": "table", "columns": ["c"] * 8, "rows": rows})
     assert len(out) <= 3500
     assert out.startswith("| c |")
-    assert out.endswith("… (more in Hermes Desktop)")
+    assert out.endswith("… (1 more part in Hermes Desktop)")
 
 
 @pytest.mark.parametrize("kind", [k for k in EXAMPLES if k != "include"])
@@ -937,7 +938,7 @@ def test_blocks_as_text_can_go_uncapped_for_exports():
     whole = tf.blocks_as_text(blocks, limit=None)
     assert len(whole) > tf.LIMIT and whole.count("line ") == 80
     capped = tf.blocks_as_text(blocks)
-    assert len(capped) <= tf.LIMIT and capped.endswith(tf.MORE_NOTE)
+    assert len(capped) <= tf.LIMIT and re.search(r"… \(\d+ more parts in Hermes Desktop\)$", capped)
 
 
 def test_a_limit_too_small_for_the_note_never_overspends_it():
@@ -1119,5 +1120,40 @@ def test_text_only_swaps_tags_for_a_phone_app_in_a_desktop_session(stored, platf
     monkeypatch.setattr(tf.surface, "phone_turn", lambda client=None: True)
     reply = f'Plan:\n::blocks{{id="{stored}"}}'
     assert tf.text_only(response_text=reply, session_id="s", model="m", platform=platform) == (
+        "Plan:\n**Kyoto**\n\nDays: 3"
+    )
+
+
+@pytest.mark.parametrize("platform", ["local", "desktop"])
+def test_text_only_keeps_tags_for_a_webapp_client(stored, platform, monkeypatch):
+    # Boards draw in the Webapp: a webapp turn on a drawing platform keeps its tag (the reply is left
+    # as drawn), through the live client read rather than a patched phone_turn.
+    monkeypatch.setattr(tf.surface, "_turn_client", lambda: {"kind": "webapp"})
+    spaced = f'Plan:\n\n::blocks{{id="{stored}"}}'
+    reply = f'Plan:\n::blocks{{id="{stored}"}}'
+    assert tf.text_only(response_text=spaced, session_id="s", model="m", platform=platform) is None
+    assert tf.text_only(response_text=reply, session_id="s", model="m", platform=platform) == spaced
+
+
+@pytest.mark.parametrize("platform", ["local", "desktop"])
+def test_text_only_swaps_tags_for_a_mobile_client(stored, platform, monkeypatch):
+    # Sagar's mobile path, through the live client read rather than a patched phone_turn.
+    monkeypatch.setattr(tf.surface, "_turn_client", lambda: {"kind": "mobile"})
+    reply = f'Plan:\n::blocks{{id="{stored}"}}'
+    assert tf.text_only(response_text=reply, session_id="s", model="m", platform=platform) == (
+        "Plan:\n**Kyoto**\n\nDays: 3"
+    )
+
+
+def test_text_only_fails_soft_on_a_getter_error_and_uses_the_platform(stored, monkeypatch):
+    def broken():
+        raise RuntimeError("no turn client")
+    monkeypatch.setattr(tf.surface, "_turn_client", broken)
+    desktop_reply = f'Plan:\n\n::blocks{{id="{stored}"}}'
+    telegram_reply = f'Plan:\n::blocks{{id="{stored}"}}'
+    # No usable client is not a phone: the platform decides, so a Desktop turn keeps the tag (draw).
+    assert tf.text_only(response_text=desktop_reply, session_id="s", model="m", platform="local") is None
+    # ... and a non-drawing platform still converts, without the decision raising.
+    assert tf.text_only(response_text=telegram_reply, session_id="s", model="m", platform="telegram") == (
         "Plan:\n**Kyoto**\n\nDays: 3"
     )

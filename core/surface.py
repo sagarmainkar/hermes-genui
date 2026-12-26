@@ -12,7 +12,8 @@ from collections.abc import Callable
 DRAWING = frozenset({"local", "desktop"})
 MAX_SESSIONS = 500
 # Client kinds that can't draw blocks. The Hermes phone apps run sessions labelled like Desktop's ("desktop", "gui")
-# but announce themselves on each turn as kind "mobile" (#4).
+# but announce themselves on each turn as kind "mobile" (#4). The web app draws boards, so "webapp" is not in this
+# set: a webapp turn draws like Desktop, on any device or browser width.
 TEXT_CLIENTS = frozenset({"mobile"})
 
 _seen: dict[str, str] = {}
@@ -55,7 +56,8 @@ def _turn_client() -> dict:
 def phone_turn(client: Callable[[], dict] | None = None) -> bool:
     """Whether this turn was sent from a client that can't draw blocks, such as the Hermes phone apps.
 
-    {"kind": "mobile", "name": "hermes-mobile-ios"} → True;  {"kind": "desktop"} → False;  {} → False
+    {"kind": "mobile", "name": "hermes-mobile-ios"} → True;  {"kind": "webapp"} → False;
+    {"kind": "desktop"} → False;  {} → False
     """
     try:
         found = (client or _turn_client)() or {}
