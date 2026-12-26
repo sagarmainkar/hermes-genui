@@ -180,3 +180,19 @@ html.hb-standalone-page
 > [role="note"] {
   display: none;
 }
+
+/* A photo keeps its place before it has loaded: a host that measures the page once would
+   otherwise size the board as if the photo were not there. */
+html.hb-standalone-page .hb-image img {
+  aspect-ratio: 3 / 2;
+}
+
+/* On a phone's width the number tiles stand two to a row and fill it; an odd last one takes the row. */
+@media (max-width: 430px) {
+  html.hb-standalone-page .hb-kpis:not(:where(.hb-story-block *, .hb-notes-figure *)) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  html.hb-standalone-page .hb-kpis:not(:where(.hb-story-block *, .hb-notes-figure *)) > .hb-kpi:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+}
