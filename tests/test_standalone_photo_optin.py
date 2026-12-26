@@ -104,7 +104,7 @@ def test_compiled_photo_opt_in(standalone_bundle: bytes, tmp_path: Path, version
   const root = document.getElementById("hb-standalone-root");
   try {
     for (let i = 0; i < 150; i++) {
-      if (root.querySelector(".hb-blocks") && (mode === "off" ||
+      if (root.querySelector(".hb-drawing-picture")?.naturalWidth > 0 && (mode === "off" ||
           root.querySelector(PHOTO)?.naturalWidth > 0)) break;
       await pause(50);
     }

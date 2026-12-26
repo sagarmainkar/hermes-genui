@@ -204,7 +204,7 @@ def test_show_blocks_tells_the_model_what_its_link_leads_to(sites, store_dir):
 def test_proxy_settings_that_cannot_be_read_stop_nothing(monkeypatch, name, value):
     """httpx reads the machine's proxy settings as a client is made, and raises over one it can't read. That is a site
     that does not answer: the board is drawn as it was written."""
-    for each in ("NO_PROXY", "HTTPS_PROXY"):
+    for each in ("NO_PROXY", "HTTPS_PROXY", "HTTP_PROXY", "ALL_PROXY"):
         monkeypatch.delenv(each, raising=False)
         monkeypatch.delenv(each.lower(), raising=False)
     monkeypatch.setenv(name, value)
