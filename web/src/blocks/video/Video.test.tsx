@@ -110,6 +110,21 @@ describe("a video", () => {
     expect(screen.getByRole("link", { name: "Watch The tide on YouTube" })).toBeTruthy();
   });
 
+  it("tries a new poster after an old one failed", () => {
+    const vimeo = { type: "video", url: "https://vimeo.com/1", poster: "https://i.vimeocdn.com/a.jpg" };
+    const { rerender } = draw(vimeo);
+    fireEvent.error(document.querySelector(".hb-video-picture")!);
+    expect(document.querySelector(".hb-video-picture")).toBeNull();
+    rerender(<Blocks blocks={readBlocks([{ ...vimeo, poster: "https://i.vimeocdn.com/b.jpg" }])} />);
+    expect(document.querySelector(".hb-video-picture")?.getAttribute("src")).toContain("b.jpg");
+  });
+
+  it("starts a file where it is told, in place of where its link says", () => {
+    draw({ type: "video", url: "https://x.example/tide.mp4#t=10", start: 30 });
+    fireEvent.click(play());
+    expect(player()?.getAttribute("src")).toBe("https://x.example/tide.mp4#t=30");
+  });
+
   it("is left out, with a note, when its address is no video", () => {
     const { blocks, dropped } = readBlocksNoted([{ type: "video", url: "https://www.youtube.com/@NASA" }]);
     expect(blocks).toEqual([]);
@@ -172,6 +187,27 @@ describe("a video on a slide", () => {
       expect(at()).toBe(before);
       expect(player(show)).not.toBeNull();
       fireEvent.click(Array.from(show.querySelectorAll("button")).find((b) => b.textContent === "Stop")!);
+      act(() => { vi.advanceTimersByTime(3000); });
+      expect(at()).not.toBe(before);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("lets the story go on once a file has played to its end", () => {
+    vi.useFakeTimers();
+    try {
+      draw(story);
+      fireEvent.click(screen.getByRole("button", { name: "Present" }));
+      const show = document.querySelector(".hb-story-show") as HTMLElement;
+      const at = () => show.querySelector(".hb-story")?.getAttribute("data-at");
+      fireEvent.keyDown(show, { key: "PageDown" });
+      const before = at();
+      fireEvent.click(show.querySelector("[data-on=true] .hb-video-cover")!);
+      fireEvent.click(Array.from(show.querySelectorAll("button")).find((b) => b.textContent === "Play")!);
+      act(() => { vi.advanceTimersByTime(60000); });
+      expect(at()).toBe(before);
+      fireEvent.ended(player(show)!);
       act(() => { vi.advanceTimersByTime(3000); });
       expect(at()).not.toBe(before);
     } finally {

@@ -80,12 +80,21 @@ def ask(client: httpx.Client, site: str, address: str) -> dict | str | None:
     return {field: value for field, value in facts.items() if value}
 
 
-def look_up(blocks: list) -> tuple[list, list[str], list[str]]:
+def addresses_in(blocks: object) -> frozenset:
+    """Each video on a board as video_at reads it: [a video, a text] → {("youtube", "https://www.youtube.com/...")}"""
+    if not isinstance(blocks, list):
+        return frozenset()
+    return frozenset(filter(None, (video_at(video_url(block)) for _, block in videos_in(blocks))))
+
+
+def look_up(blocks: list, kept: frozenset = frozenset()) -> tuple[list, list[str], list[str]]:
     """The blocks with each video's facts beside its link, the problems, and a line per video for the model.
 
     [{"type": "video", "url": "https://youtu.be/aqz-KE-bpKQ"}] → ([the same with name, by, ratio], [], ['"Big Buck
     Bunny" by Blender'])
     a made-up link → (the blocks, ["0.url: YouTube has no such video ..."], [])
+    `kept`: videos already on the page being filled again (addresses_in). One that has since been taken down is no
+    reason to refuse the page's new data.
     """
     if not videos_in(blocks):
         return blocks, [], []
@@ -93,9 +102,9 @@ def look_up(blocks: list) -> tuple[list, list[str], list[str]]:
     waiting: dict[tuple[str, str], list[tuple[str, dict]]] = {}
     for where, block in videos_in(blocks):
         found = video_at(video_url(block))
+        for fact in FACTS:
+            block.pop(fact, None)
         if found and found[0] in ASK:
-            for fact in FACTS:
-                block.pop(fact, None)
             waiting.setdefault(found, []).append((where, block))
     asked = list(waiting)[:MOST_ASKED]
     if not asked:
@@ -105,6 +114,8 @@ def look_up(blocks: list) -> tuple[list, list[str], list[str]]:
     problems, said = [], []
     for one, answer in zip(asked, answers, strict=True):
         if isinstance(answer, str):
+            if one in kept:
+                continue
             problems += [f"{where}.url: {answer}" for where, _ in waiting[one]]
         elif answer:
             for _, block in waiting[one]:

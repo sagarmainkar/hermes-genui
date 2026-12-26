@@ -63,6 +63,8 @@ def store_dir(tmp_path, monkeypatch):
     ("https://vimeo.com/76979871", ("vimeo", "https://vimeo.com/76979871")),
     ("https://vimeo.com/channels/staff/76979871", ("vimeo", "https://vimeo.com/76979871")),
     ("https://player.vimeo.com/video/76979871?h=8272103f6e", ("vimeo", "https://vimeo.com/76979871/8272103f6e")),
+    (f"HTTPS://youtu.be/{REAL}", ("youtube", f"https://www.youtube.com/watch?v={REAL}")),
+    ("https://vimeo.com/76979871?h=&h=8272103f6e", ("vimeo", "https://vimeo.com/76979871")),
     ("https://x.org/a/tide.MP4?k=1", ("file", "https://x.org/a/tide.MP4?k=1")),
 ])
 def test_what_an_address_plays(address, plays):
@@ -77,6 +79,7 @@ def test_what_an_address_plays(address, plays):
     "javascript:alert(1)//.mp4", "https://[bad/x.mp4", "", None, 7,
     # A browser reads these as another host, or as no address at all.
     f"https://evil.example\\@youtube.com/watch?v={REAL}", f"https://youtu.be:99999/{REAL}",
+    "https://:443/a.mp4", f"https://www.youtube.com/watch?v=&v={REAL}",
 ])
 def test_an_address_that_is_no_video_is_refused(address):
     assert video.video_at(address) is None
@@ -96,6 +99,16 @@ def test_in_text_a_video_is_a_link():
         f"▶ [The tide]({link}) — Watch the far side.")
     assert video.text_video(clip(link)) == f"▶ [Watch the video]({link})"
     assert video.text_video(clip("https://x.org/page")) == ""
+
+
+@pytest.mark.parametrize(("address", "leads_to"), [
+    (f"https://youtu.be/{REAL}?t=5", f"https://www.youtube.com/watch?v={REAL}&t=90s"),
+    (f"https://www.youtube.com/shorts/{REAL}", f"https://www.youtube.com/shorts/{REAL}?t=90s"),
+    ("https://vimeo.com/76979871", "https://vimeo.com/76979871#t=90s"),
+    ("https://x.org/tide.mp4#t=10", "https://x.org/tide.mp4#t=90"),
+])
+def test_in_text_the_link_starts_where_the_video_does(address, leads_to):
+    assert video.text_video(clip(address, start=90)) == f"▶ [Watch the video]({leads_to})"
 
 
 def test_a_real_video_is_stored_with_what_the_site_calls_it(sites):
@@ -142,6 +155,16 @@ def test_what_a_model_says_a_site_said_is_taken_off(sites):
     made_up = {"name": "NASA's own", "by": "NASA", "ratio": 1, "poster": "https://i.vimeocdn.com/other.jpg"}
     assert videos.look_up([clip("https://vimeo.com/500", title="Mine", **made_up)])[0] == [
         clip("https://vimeo.com/500", title="Mine")]
+    assert videos.look_up([clip("https://x.org/a.mp4", title="Mine", **made_up)])[0] == [
+        clip("https://x.org/a.mp4", title="Mine")]
+
+
+def test_a_video_taken_down_since_does_not_refuse_the_page_it_is_on(sites):
+    gone = clip(f"https://youtu.be/{MADE_UP}")
+    kept = videos.addresses_in([{"type": "row", "children": [gone]}, {"type": "text", "text": "x"}])
+    assert videos.look_up([gone], kept) == ([gone], [], [])
+    assert videos.look_up([gone])[1]
+    assert videos.addresses_in(None) == frozenset()
 
 
 def test_with_no_network_the_board_is_kept_as_written():

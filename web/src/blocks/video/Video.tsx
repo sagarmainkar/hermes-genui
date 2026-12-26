@@ -35,6 +35,8 @@ export function Video({ video, title, caption, name, by, poster, ratio, start }:
   // The player's address while it plays; "waiting" while the app is asked for it.
   const [player, setPlayer] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
+  // A file has played to its end: a story that plays by itself waits for it no longer. (The sites' players don't say.)
+  const [ended, setEnded] = useState(false);
   const stop = useRef<HTMLButtonElement | null>(null);
   const figure = useRef<HTMLElement | null>(null);
   // What starts the video, or leads to it: the play button, or the link where it can't play.
@@ -72,6 +74,7 @@ export function Video({ video, title, caption, name, by, poster, ratio, start }:
   function play() {
     starts?.();
     setFailed(false);
+    setEnded(false);
     const mine = ++press.current;
     if (ways === "here") {
       setPlayer(playerAt(video, start, { origin: window.location.origin }));
@@ -85,7 +88,7 @@ export function Video({ video, title, caption, name, by, poster, ratio, start }:
     (window as { hermesDesktop?: Desktop }).hermesDesktop?.getEmbedHostOrigin?.().then(answered, () => answered());
   }
 
-  const cover = <Cover key={video.page} video={video} poster={poster} name={title ? undefined : name} />;
+  const cover = <Cover key={`${video.page} ${poster}`} video={video} poster={poster} name={title ? undefined : name} />;
   let stage;
   if (!externalResources) {
     stage = <div className="hb-video-cover" role="note">{cover}<span className="hb-video-note">Videos don't play on this page</span></div>;
@@ -104,12 +107,13 @@ export function Video({ video, title, caption, name, by, poster, ratio, start }:
   let from = by ? `${site} · ${by}` : site;
   if (video.site === "file") from = new URL(video.page).hostname;
   return (
-    <figure className="hb-video" ref={figure} data-playing={player !== null} style={{ "--hb-video-ratio": ratio } as CSSProperties}>
+    <figure className="hb-video" ref={figure} data-playing={player !== null} data-ended={player !== null && ended} style={{ "--hb-video-ratio": ratio } as CSSProperties}>
       {title && <div className="hb-card-title">{title}</div>}
       <div className="hb-video-stage">
         {stage}
         {player && video.site === "file" && (
-          <video className="hb-video-player" src={player} title={said} controls autoPlay playsInline onError={fail} />
+          <video className="hb-video-player" src={player} title={said} controls autoPlay playsInline onError={fail}
+            onPlay={() => setEnded(false)} onEnded={() => setEnded(true)} />
         )}
         {player && video.site !== "file" && (
           <iframe className="hb-video-player" src={player} title={said} allow={ALLOWED} sandbox={MAY} allowFullScreen

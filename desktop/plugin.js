@@ -11437,7 +11437,7 @@ function Deck({ title, slides, transition, draw, theme, pickTheme, showing, onLe
     if (!playing) return;
     let timer = window.setTimeout(moveOn, wait);
     function moveOn() {
-      const onVideo = stack2.current?.querySelector('.hb-video[data-playing="true"]');
+      const onVideo = stack2.current?.querySelector('.hb-video[data-playing="true"]:not([data-ended="true"])');
       if (document.hidden || onVideo || !isTopLayer(layer.current)) timer = window.setTimeout(moveOn, 1e3);
       else if (resting >= count2 - 1 && pointsOut >= points) setPlaying(false);
       else next();
@@ -13791,9 +13791,8 @@ function Notes({ title, intro, by, cover, look: written, sections, draw, keptLoo
   function restOn(page) {
     now.current.shown = page;
     setAt(page);
-    if (book.current?.querySelector('.hb-video[data-playing="true"]')?.contains(document.activeElement)) {
-      book.current.focus({ preventScroll: true });
-    }
+    const playing = document.activeElement?.closest('.hb-video[data-playing="true"]');
+    if (playing && book.current?.contains(playing)) book.current.focus({ preventScroll: true });
     if (wanted.current === null) onPage?.(page);
   }
   function place3(page) {
@@ -14377,7 +14376,7 @@ function videoAt(written) {
   return null;
 }
 function playerAt(video, start, at2) {
-  if (video.site === "file") return start ? `${video.page}#t=${start}` : video.page;
+  if (video.site === "file") return start ? `${video.page.split("#")[0]}#t=${start}` : video.page;
   if (video.site === "vimeo") {
     const asked3 = new URLSearchParams({ autoplay: "1", dnt: "1" });
     if (video.key) asked3.set("h", video.key);
@@ -14414,6 +14413,7 @@ function Video({ video, title, caption: caption2, name, by, poster, ratio, start
   const starts = useContext40(VideoStarts);
   const [player, setPlayer] = useState33(null);
   const [failed, setFailed] = useState33(false);
+  const [ended, setEnded] = useState33(false);
   const stop = useRef23(null);
   const figure = useRef23(null);
   const opener = useRef23(null);
@@ -14443,6 +14443,7 @@ function Video({ video, title, caption: caption2, name, by, poster, ratio, start
   function play2() {
     starts?.();
     setFailed(false);
+    setEnded(false);
     const mine = ++press.current;
     if (ways === "here") {
       setPlayer(playerAt(video, start, { origin: window.location.origin }));
@@ -14455,7 +14456,7 @@ function Video({ video, title, caption: caption2, name, by, poster, ratio, start
     };
     window.hermesDesktop?.getEmbedHostOrigin?.().then(answered, () => answered());
   }
-  const cover = /* @__PURE__ */ jsx68(Cover, { video, poster, name: title ? void 0 : name }, video.page);
+  const cover = /* @__PURE__ */ jsx68(Cover, { video, poster, name: title ? void 0 : name }, `${video.page} ${poster}`);
   let stage;
   if (!externalResources) {
     stage = /* @__PURE__ */ jsxs59("div", { className: "hb-video-cover", role: "note", children: [
@@ -14492,11 +14493,24 @@ function Video({ video, title, caption: caption2, name, by, poster, ratio, start
   }
   let from = by ? `${site} \xB7 ${by}` : site;
   if (video.site === "file") from = new URL(video.page).hostname;
-  return /* @__PURE__ */ jsxs59("figure", { className: "hb-video", ref: figure, "data-playing": player !== null, style: { "--hb-video-ratio": ratio }, children: [
+  return /* @__PURE__ */ jsxs59("figure", { className: "hb-video", ref: figure, "data-playing": player !== null, "data-ended": player !== null && ended, style: { "--hb-video-ratio": ratio }, children: [
     title && /* @__PURE__ */ jsx68("div", { className: "hb-card-title", children: title }),
     /* @__PURE__ */ jsxs59("div", { className: "hb-video-stage", children: [
       stage,
-      player && video.site === "file" && /* @__PURE__ */ jsx68("video", { className: "hb-video-player", src: player, title: said, controls: true, autoPlay: true, playsInline: true, onError: fail2 }),
+      player && video.site === "file" && /* @__PURE__ */ jsx68(
+        "video",
+        {
+          className: "hb-video-player",
+          src: player,
+          title: said,
+          controls: true,
+          autoPlay: true,
+          playsInline: true,
+          onError: fail2,
+          onPlay: () => setEnded(false),
+          onEnded: () => setEnded(true)
+        }
+      ),
       player && video.site !== "file" && /* @__PURE__ */ jsx68(
         "iframe",
         {

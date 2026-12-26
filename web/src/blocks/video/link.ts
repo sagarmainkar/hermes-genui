@@ -71,7 +71,7 @@ export function videoAt(written: unknown): VideoLink | null {
  *    (the same, {host: "http://127.0.0.1:5123"}) → "http://127.0.0.1:5123/youtube/<id>?rel=0"
  *    (a Vimeo video, {}) → "https://player.vimeo.com/video/<id>?autoplay=1&dnt=1" */
 export function playerAt(video: VideoLink, start: number | undefined, at: { origin?: string; host?: string }): string {
-  if (video.site === "file") return start ? `${video.page}#t=${start}` : video.page;
+  if (video.site === "file") return start ? `${video.page.split("#")[0]}#t=${start}` : video.page;
   if (video.site === "vimeo") {
     const asked = new URLSearchParams({ autoplay: "1", dnt: "1" });
     if (video.key) asked.set("h", video.key);

@@ -141,9 +141,8 @@ export function Notes({ title, intro, by, cover, look: written, sections, draw, 
     now.current.shown = page;
     setAt(page);
     // A video playing on the page left stops (BookPage); its Stop button had the keys, and the book takes them.
-    if (book.current?.querySelector('.hb-video[data-playing="true"]')?.contains(document.activeElement)) {
-      book.current.focus({ preventScroll: true });
-    }
+    const playing = document.activeElement?.closest('.hb-video[data-playing="true"]');
+    if (playing && book.current?.contains(playing)) book.current.focus({ preventScroll: true });
     if (wanted.current === null) onPage?.(page);
   }
 
