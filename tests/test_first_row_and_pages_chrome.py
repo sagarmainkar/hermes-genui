@@ -66,6 +66,45 @@ class TestItemMarksKeepClearOfTheBoardsButtons:
             at_width(cdp, 960)  # the tiles stop short of the board's edge: nothing to keep clear of
             assert not any(m["moved"] for m in json.loads(cdp.js(MARKS)))
 
+    @pytest.mark.parametrize("block", [
+        {"type": "cards", "columns": 1, "items": [{"title": "Mission Control and all that goes with it", "id": "m",
+                                                   "status": "active", "info": INFO}]},
+        {"type": "list", "items": [{"title": "Third Wave", "value": "4.5", "info": INFO}, {"title": "Dyu"}]},
+        {"type": "list", "items": [{"title": "Third Wave", "value": "4.5", "run": "Tell me", "info": INFO},
+                                   {"title": "Dyu"}]},
+        {"type": "tasks", "items": [{"title": "Fix the roof leak", "due": "Fri", "status": "doing", "info": INFO}]},
+        {"type": "checklist", "items": [{"text": "Take the ID card", "info": INFO}, "Jacket"]},
+        {"type": "tiles", "items": [{"title": "Arashiyama", "icon": "leaf", "ask": "Add it", "info": INFO},
+                                    {"title": "Gion", "icon": "moon", "ask": "Add it", "info": INFO}]},
+    ], ids=["cards", "list", "list-run", "tasks", "checklist", "tiles"])
+    def test_other_items_make_room_for_their_mark(self, draw, block):
+        with draw([block, TABLE], width=1000) as (cdp, _):
+            page.wait_js(cdp, "document.querySelectorAll('.hb-info-mark').length >= 1")
+            for width in (340, 500, 640):
+                at_width(cdp, width)
+                marks = json.loads(cdp.js(MARKS))
+                assert all(m["free"] and m["end"] >= 42 or m["end"] > 60 for m in marks), (width, marks)
+                over = cdp.js("""(() => {
+                  const box = e => e.getBoundingClientRect();
+                  const mark = document.querySelector('.hb-info-mark'), m = box(mark);
+                  return [...mark.parentElement.children].filter(e => e !== mark && box(e).width
+                    && box(e).left < m.right - 1 && box(e).right > m.left + 1
+                    && box(e).top < m.bottom && box(e).bottom > m.top).map(e => e.className).join()
+                    + (mark.parentElement.scrollWidth > mark.parentElement.clientWidth + 1 ? ' too wide' : '');
+                })()""")
+                assert block["type"] == "tiles" or over == "", (width, over)
+                at_width(cdp, width)  # measured again, it stays where it is
+                assert json.loads(cdp.js(MARKS)) == marks
+
+    def test_nothing_moves_in_the_expanded_board(self, draw):
+        with draw([{"type": "kpis", "items": TILES}, TABLE], width=1000) as (cdp, _):
+            page.wait_js(cdp, "document.querySelectorAll('.hb-info-mark').length === 4")
+            at_width(cdp, 560)
+            assert json.loads(cdp.js(MARKS))[-1]["moved"]
+            cdp.js("document.querySelector('.hb-expand').click(), 1")
+            page.wait_js(cdp, "!!document.querySelector('.hb-board-overlay .hb-info-mark')")
+            page.wait_js(cdp, "[...document.querySelectorAll('.hb-kpi-info')].every(e => e.style.length === 0)")
+
     def test_a_row_further_down_keeps_its_corners(self, draw):
         with draw([TABLE, {"type": "kpis", "items": TILES}], width=1000) as (cdp, _):
             page.wait_js(cdp, "document.querySelectorAll('.hb-info-mark').length === 4")
@@ -137,3 +176,15 @@ class TestFlashCardsOnAPhonesSlide:
               const b = document.querySelector('.hb-story-show .hb-flip-card').closest('.hb-story-body');
               return JSON.stringify([b.scrollHeight, b.clientHeight]); })()"""))
             assert tall <= room + 1
+
+    def test_a_long_word_is_not_cut_off(self, draw):
+        word = "Pneumonoultramicroscopicsilicovolcanoconiosis"
+        cards = [{"front": word, "back": f"**{word}** is one word."}] * 2
+        deck = {"type": "story", "title": "Words", "slides": [
+            {"title": "Long words", "children": [{"type": "flip", "cards": cards}]},
+            {"title": "The end", "text": "Done."}]}
+        with draw([deck], width=500, height=844) as (cdp, _):
+            at_width(cdp, 340)
+            page.wait_js(cdp, "document.querySelectorAll('.hb-flip-face').length === 4")
+            assert cdp.js("[...document.querySelectorAll('.hb-flip-face')]"
+                          ".every(e => e.scrollWidth <= e.clientWidth + 1)")

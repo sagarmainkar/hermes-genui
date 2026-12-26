@@ -106,13 +106,20 @@ export function markShift(mark: Box, tag: Box, moved = 0): number {
   return under ? Math.round(right - (tag.right - MARK_END)) : 0;
 }
 
-/** Puts --hb-info-shift on the parent of each item's ⓘ that needs it, where its label can read it too (info.css). */
+/** What an item's ⓘ stands in, for the blocks that make room for it when it moves: each has a rule that adds
+ *  --hb-info-shift to the ⓘ's place. Without that rule the ⓘ would stay where it is and be asked to move for ever. */
+const MARK_HOLDERS = [".hb-kpi-info", ".hb-tile-cell", ".hb-photo-info", ".hb-card-head", ".hb-list-open", ".hb-list-split",
+  ".hb-task-has", ".hb-checklist-row-info"].join(", ");
+
+/** Puts --hb-info-shift on the parent of each item's ⓘ that needs it. An expanded board has left the tag, and the tag's
+ *  buttons with it, so nothing moves there. */
 function clearMarks(board: HTMLElement, host: HTMLElement): void {
   const tag = host.getBoundingClientRect();
-  for (const mark of board.querySelectorAll<HTMLElement>(":not(.hb-info-corner) > .hb-info-mark")) {
+  const expanded = board.closest(".hb-board-overlay") !== null;
+  for (const mark of board.querySelectorAll<HTMLElement>(`:is(${MARK_HOLDERS}) > .hb-info-mark`)) {
     const holder = mark.parentElement as HTMLElement;
     const moved = parseFloat(holder.style.getPropertyValue("--hb-info-shift")) || 0;
-    const shift = markShift(mark.getBoundingClientRect(), tag, moved);
+    const shift = expanded ? 0 : markShift(mark.getBoundingClientRect(), tag, moved);
     if (shift === moved) continue;
     if (shift) holder.style.setProperty("--hb-info-shift", `${shift}px`);
     else holder.style.removeProperty("--hb-info-shift");

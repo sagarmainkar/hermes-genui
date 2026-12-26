@@ -66,4 +66,4 @@
    and the open details take the one place after the row (core/info/ItemPeek.tsx). */
 .hb-kpi-info { position: relative; cursor: pointer; }
 .hb-kpi-info > .hb-kpi-label { padding-inline-end: calc(22px + var(--hb-info-shift, 0px)); }
-.hb-kpi-info > .hb-info-mark { position: absolute; top: 8px; right: 8px; }
+.hb-kpi-info > .hb-info-mark { position: absolute; top: 8px; right: calc(8px + var(--hb-info-shift, 0px)); }
