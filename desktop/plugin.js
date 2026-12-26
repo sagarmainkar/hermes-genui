@@ -11437,7 +11437,8 @@ function Deck({ title, slides, transition, draw, theme, pickTheme, showing, onLe
     if (!playing) return;
     let timer = window.setTimeout(moveOn, wait);
     function moveOn() {
-      if (document.hidden || !isTopLayer(layer.current)) timer = window.setTimeout(moveOn, 1e3);
+      const onVideo = stack2.current?.querySelector('.hb-video[data-playing="true"]');
+      if (document.hidden || onVideo || !isTopLayer(layer.current)) timer = window.setTimeout(moveOn, 1e3);
       else if (resting >= count2 - 1 && pointsOut >= points) setPlaying(false);
       else next();
     }
@@ -13790,6 +13791,9 @@ function Notes({ title, intro, by, cover, look: written, sections, draw, keptLoo
   function restOn(page) {
     now.current.shown = page;
     setAt(page);
+    if (book.current?.querySelector('.hb-video[data-playing="true"]')?.contains(document.activeElement)) {
+      book.current.focus({ preventScroll: true });
+    }
     if (wanted.current === null) onPage?.(page);
   }
   function place3(page) {
@@ -14411,23 +14415,31 @@ function Video({ video, title, caption: caption2, name, by, poster, ratio, start
   const [player, setPlayer] = useState33(null);
   const [failed, setFailed] = useState33(false);
   const stop = useRef23(null);
-  const playButton = useRef23(null);
-  const stopHadFocus = useRef23(false);
+  const figure = useRef23(null);
+  const opener = useRef23(null);
+  const hadFocus = useRef23(false);
   const press = useRef23(0);
   const site = SITE_NAMES[video.site];
   const said = title ?? name ?? "Video";
   const ways = waysToPlay(video);
   function end() {
     press.current += 1;
-    stopHadFocus.current = stop.current !== null && document.activeElement === stop.current;
+    hadFocus.current = figure.current?.contains(document.activeElement) === true;
     setPlayer(null);
   }
-  useEffect13(() => end(), [onSlide, page, video.page]);
+  function fail2() {
+    end();
+    setFailed(true);
+  }
+  useEffect13(() => {
+    end();
+    setFailed(false);
+  }, [onSlide, page, video.page]);
   useEffect13(() => {
     if (player) stop.current?.focus({ preventScroll: true });
-    else if (stopHadFocus.current) playButton.current?.focus({ preventScroll: true });
-    stopHadFocus.current = false;
-  }, [player]);
+    else if (hadFocus.current) opener.current?.focus({ preventScroll: true });
+    hadFocus.current = false;
+  }, [player, failed]);
   function play2() {
     starts?.();
     setFailed(false);
@@ -14439,7 +14451,7 @@ function Video({ video, title, caption: caption2, name, by, poster, ratio, start
     const answered = (host2) => {
       if (press.current !== mine) return;
       if (host2) setPlayer(playerAt(video, start, { host: host2 }));
-      else setFailed(true);
+      else fail2();
     };
     window.hermesDesktop?.getEmbedHostOrigin?.().then(answered, () => answered());
   }
@@ -14451,7 +14463,9 @@ function Video({ video, title, caption: caption2, name, by, poster, ratio, start
       /* @__PURE__ */ jsx68("span", { className: "hb-video-note", children: "Videos don't play on this page" })
     ] });
   } else if (ways === "elsewhere" || failed) {
-    stage = /* @__PURE__ */ jsxs59("a", { className: "hb-video-cover", href: video.page, target: "_blank", rel: "noreferrer", "aria-label": `Watch ${said} on ${site}`, children: [
+    stage = /* @__PURE__ */ jsxs59("a", { className: "hb-video-cover", ref: (el) => {
+      opener.current = el;
+    }, href: video.page, target: "_blank", rel: "noreferrer", "aria-label": `Watch ${said} on ${site}`, children: [
       cover,
       /* @__PURE__ */ jsx68(PlaySign, {}),
       /* @__PURE__ */ jsx68("span", { className: "hb-video-note", children: failed && video.site === "file" ? "It didn't load here. Open it" : `Opens on ${site}` })
@@ -14462,7 +14476,9 @@ function Video({ video, title, caption: caption2, name, by, poster, ratio, start
       {
         type: "button",
         className: "hb-video-cover",
-        ref: playButton,
+        ref: (el) => {
+          opener.current = el;
+        },
         onClick: play2,
         "aria-label": `Play ${said}`,
         "aria-hidden": player !== null,
@@ -14476,25 +14492,11 @@ function Video({ video, title, caption: caption2, name, by, poster, ratio, start
   }
   let from = by ? `${site} \xB7 ${by}` : site;
   if (video.site === "file") from = new URL(video.page).hostname;
-  return /* @__PURE__ */ jsxs59("figure", { className: "hb-video", "data-playing": player !== null, style: { "--hb-video-ratio": ratio }, children: [
+  return /* @__PURE__ */ jsxs59("figure", { className: "hb-video", ref: figure, "data-playing": player !== null, style: { "--hb-video-ratio": ratio }, children: [
     title && /* @__PURE__ */ jsx68("div", { className: "hb-card-title", children: title }),
     /* @__PURE__ */ jsxs59("div", { className: "hb-video-stage", children: [
       stage,
-      player && video.site === "file" && /* @__PURE__ */ jsx68(
-        "video",
-        {
-          className: "hb-video-player",
-          src: player,
-          title: said,
-          controls: true,
-          autoPlay: true,
-          playsInline: true,
-          onError: () => {
-            setPlayer(null);
-            setFailed(true);
-          }
-        }
-      ),
+      player && video.site === "file" && /* @__PURE__ */ jsx68("video", { className: "hb-video-player", src: player, title: said, controls: true, autoPlay: true, playsInline: true, onError: fail2 }),
       player && video.site !== "file" && /* @__PURE__ */ jsx68(
         "iframe",
         {

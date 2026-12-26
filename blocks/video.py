@@ -35,11 +35,13 @@ def video_at(url: object) -> tuple[str, str] | None:
     "https://www.youtube.com/@NASA" → None;  "http://x.org/tide.mp4" → None
     """
     url = url.strip() if isinstance(url, str) else None
-    if not is_https(url):
+    # A browser reads a backslash as a slash, so it would find another host than Python does.
+    if not is_https(url) or "\\" in url:
         return None
     try:
         parts = urlsplit(url)
         host = (parts.hostname or "").lower().removeprefix("www.")
+        _ = parts.port  # a port that can't be raises here; a browser takes no such address
     except ValueError:
         return None
     path = [piece for piece in parts.path.split("/") if piece]

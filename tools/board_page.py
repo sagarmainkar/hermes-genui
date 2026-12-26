@@ -12,7 +12,7 @@ from ..core.check import check_blocks
 from ..core.pages import calls as recorded
 from ..core.pages import store as pages
 from ..core.pages import templates
-from . import assistant
+from . import assistant, videos
 from .show_blocks import too_big, unknown_photos
 
 TOOLSET = "hermes_genui"
@@ -187,6 +187,8 @@ def _keep(params: dict, home: Path, root: Path, now: datetime) -> str:
         else:
             blocks = without_keep_button(blocks)
             problems += check_page(blocks, kind, root) if blocks else ["blocks: nothing left to keep"]
+            if not problems:
+                blocks, problems, _ = videos.look_up(blocks)
     calls = params.get("calls")
     if calls is not None:
         read_only = _read_only_tools(home)
@@ -231,6 +233,8 @@ def _save(params: dict, root: Path, now: datetime) -> str:
     if not isinstance(blocks, list) or not blocks:
         return _not_saved("blocks: the whole page, as a list of blocks")
     problems = check_page(blocks, page.get("kind") or "dashboard", root)
+    if not problems:
+        blocks, problems, _ = videos.look_up(blocks)
     current = (page.get("snapshot") or {}).get("blocks")
     design = page.get("design") or (outline(current) if isinstance(current, list) else None)
     if not problems and design and outline(blocks) != design and not params.get("redesign"):

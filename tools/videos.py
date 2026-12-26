@@ -23,6 +23,8 @@ MOST_ASKED = 12
 NAME_MAX, BY_MAX = 100, 60
 # Where Vimeo keeps its pictures. (YouTube's are found from the video's id, on the page.)
 VIMEO_PICTURES = "https://i.vimeocdn.com/"
+# What only the site may say of its video. A model's own is taken off: the page would show it as the site's word.
+FACTS = ("name", "by", "ratio", "poster")
 
 
 def new_client() -> httpx.Client:
@@ -92,6 +94,8 @@ def look_up(blocks: list) -> tuple[list, list[str], list[str]]:
     for where, block in videos_in(blocks):
         found = video_at(video_url(block))
         if found and found[0] in ASK:
+            for fact in FACTS:
+                block.pop(fact, None)
             waiting.setdefault(found, []).append((where, block))
     asked = list(waiting)[:MOST_ASKED]
     if not asked:

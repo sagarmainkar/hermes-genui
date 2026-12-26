@@ -69,7 +69,19 @@ describe("a video", () => {
     expect(player()?.tagName).toBe("VIDEO");
     fireEvent.error(player()!);
     expect(player()).toBeNull();
-    expect(screen.getByRole("link", { name: /^Watch/ }).getAttribute("href")).toBe("https://x.example/tide.mp4");
+    const link = screen.getByRole("link", { name: /^Watch/ });
+    expect(link.getAttribute("href")).toBe("https://x.example/tide.mp4");
+    // The keys stay with the video, so on the full screen they still turn the slide.
+    expect(document.activeElement).toBe(link);
+  });
+
+  it("can be played again once a live update brings another file", () => {
+    const { rerender } = draw(file);
+    fireEvent.click(play());
+    fireEvent.error(player()!);
+    rerender(<Blocks blocks={readBlocks([{ ...file, url: "https://x.example/other.mp4" }])} />);
+    fireEvent.click(play());
+    expect(player()?.getAttribute("src")).toBe("https://x.example/other.mp4");
   });
 
   it("plays nothing on a page that takes nothing from outside", () => {
@@ -143,6 +155,28 @@ describe("a video on a slide", () => {
     fireEvent.click(show.querySelector("[data-on=true] .hb-video-cover")!);
     expect(show.querySelector(".hb-story")?.getAttribute("data-playing")).toBe("false");
     expect(player(show)).not.toBeNull();
+  });
+
+  it("holds the slide when the story is played while a video on it plays", () => {
+    vi.useFakeTimers();
+    try {
+      draw(story);
+      fireEvent.click(screen.getByRole("button", { name: "Present" }));
+      const show = document.querySelector(".hb-story-show") as HTMLElement;
+      const at = () => show.querySelector(".hb-story")?.getAttribute("data-at");
+      fireEvent.keyDown(show, { key: "PageDown" });
+      const before = at();
+      fireEvent.click(show.querySelector("[data-on=true] .hb-video-cover")!);
+      fireEvent.click(Array.from(show.querySelectorAll("button")).find((b) => b.textContent === "Play")!);
+      act(() => { vi.advanceTimersByTime(120000); });
+      expect(at()).toBe(before);
+      expect(player(show)).not.toBeNull();
+      fireEvent.click(Array.from(show.querySelectorAll("button")).find((b) => b.textContent === "Stop")!);
+      act(() => { vi.advanceTimersByTime(3000); });
+      expect(at()).not.toBe(before);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("can take the whole screen and give it back without ending the presentation", async () => {

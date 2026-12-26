@@ -213,6 +213,8 @@ describe("Notes", () => {
     expect(container.querySelector(".hb-notes-leaves video")).toBeNull();
     act(() => { vi.advanceTimersByTime(1000); });
     expect(container.querySelector("video")).toBeNull();
+    // Stop had the keys. The book has them now, not a play button on the page that was left.
+    expect(document.activeElement).toBe(bookOf(container));
   });
 
   it("turns two pages for two quick presses, and leaves no leaf behind", () => {

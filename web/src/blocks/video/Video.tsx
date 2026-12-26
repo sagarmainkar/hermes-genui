@@ -36,8 +36,10 @@ export function Video({ video, title, caption, name, by, poster, ratio, start }:
   const [player, setPlayer] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
   const stop = useRef<HTMLButtonElement | null>(null);
-  const playButton = useRef<HTMLButtonElement | null>(null);
-  const stopHadFocus = useRef(false);
+  const figure = useRef<HTMLElement | null>(null);
+  // What starts the video, or leads to it: the play button, or the link where it can't play.
+  const opener = useRef<HTMLElement | null>(null);
+  const hadFocus = useRef(false);
   // Which press the app is answering: an answer that comes after the video was left starts nothing.
   const press = useRef(0);
   const site = SITE_NAMES[video.site];
@@ -46,19 +48,26 @@ export function Video({ video, title, caption, name, by, poster, ratio, start }:
 
   function end() {
     press.current += 1;
-    stopHadFocus.current = stop.current !== null && document.activeElement === stop.current;
+    hadFocus.current = figure.current?.contains(document.activeElement) === true;
     setPlayer(null);
   }
-  // Its slide was left, its page was turned, or a live update put another video here.
-  useEffect(() => end(), [onSlide, page, video.page]);
+  function fail() {
+    end();
+    setFailed(true);
+  }
+  // Its slide was left, its page was turned, or a live update put another video here, which may well load.
+  useEffect(() => {
+    end();
+    setFailed(false);
+  }, [onSlide, page, video.page]);
 
   // The keys go on from the button that stops the video, so an arrow key or a clicker still turns the slide or the page;
-  // and once that one is gone, from the play button again.
+  // and once that one is gone, from what is in its place.
   useEffect(() => {
     if (player) stop.current?.focus({ preventScroll: true });
-    else if (stopHadFocus.current) playButton.current?.focus({ preventScroll: true });
-    stopHadFocus.current = false;
-  }, [player]);
+    else if (hadFocus.current) opener.current?.focus({ preventScroll: true });
+    hadFocus.current = false;
+  }, [player, failed]);
 
   function play() {
     starts?.();
@@ -71,7 +80,7 @@ export function Video({ video, title, caption, name, by, poster, ratio, start }:
     const answered = (host?: string) => {
       if (press.current !== mine) return;
       if (host) setPlayer(playerAt(video, start, { host }));
-      else setFailed(true);
+      else fail();
     };
     (window as { hermesDesktop?: Desktop }).hermesDesktop?.getEmbedHostOrigin?.().then(answered, () => answered());
   }
@@ -82,29 +91,25 @@ export function Video({ video, title, caption, name, by, poster, ratio, start }:
     stage = <div className="hb-video-cover" role="note">{cover}<span className="hb-video-note">Videos don't play on this page</span></div>;
   } else if (ways === "elsewhere" || failed) {
     stage = (
-      <a className="hb-video-cover" href={video.page} target="_blank" rel="noreferrer" aria-label={`Watch ${said} on ${site}`}>
+      <a className="hb-video-cover" ref={(el) => { opener.current = el; }} href={video.page} target="_blank" rel="noreferrer" aria-label={`Watch ${said} on ${site}`}>
         {cover}<PlaySign /><span className="hb-video-note">{failed && video.site === "file" ? "It didn't load here. Open it" : `Opens on ${site}`}</span>
       </a>
     );
   } else {
     stage = (
-      <button type="button" className="hb-video-cover" ref={playButton} onClick={play} aria-label={`Play ${said}`} aria-hidden={player !== null}
+      <button type="button" className="hb-video-cover" ref={(el) => { opener.current = el; }} onClick={play} aria-label={`Play ${said}`} aria-hidden={player !== null}
         tabIndex={player === null ? 0 : -1}>{cover}<PlaySign /></button>
     );
   }
   let from = by ? `${site} · ${by}` : site;
   if (video.site === "file") from = new URL(video.page).hostname;
   return (
-    <figure className="hb-video" data-playing={player !== null} style={{ "--hb-video-ratio": ratio } as CSSProperties}>
+    <figure className="hb-video" ref={figure} data-playing={player !== null} style={{ "--hb-video-ratio": ratio } as CSSProperties}>
       {title && <div className="hb-card-title">{title}</div>}
       <div className="hb-video-stage">
         {stage}
         {player && video.site === "file" && (
-          <video className="hb-video-player" src={player} title={said} controls autoPlay playsInline
-            onError={() => {
-              setPlayer(null);
-              setFailed(true);
-            }} />
+          <video className="hb-video-player" src={player} title={said} controls autoPlay playsInline onError={fail} />
         )}
         {player && video.site !== "file" && (
           <iframe className="hb-video-player" src={player} title={said} allow={ALLOWED} sandbox={MAY} allowFullScreen

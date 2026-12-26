@@ -326,8 +326,10 @@ function Deck({ title, slides, transition, draw, theme, pickTheme, showing, onLe
     if (!playing) return;
     let timer = window.setTimeout(moveOn, wait);
     function moveOn() {
-      // Nobody is looking at the slide: the page is hidden, or a chart's detail lies over it. It waits.
-      if (document.hidden || !isTopLayer(layer.current)) timer = window.setTimeout(moveOn, 1000);
+      // Nobody is looking at the slide: the page is hidden, or a chart's detail lies over it. It waits; and for a video
+      // that was already playing on it when "Play" was pressed.
+      const onVideo = stack.current?.querySelector('.hb-video[data-playing="true"]');
+      if (document.hidden || onVideo || !isTopLayer(layer.current)) timer = window.setTimeout(moveOn, 1000);
       else if (resting >= count - 1 && pointsOut >= points) setPlaying(false);
       else next();
     }

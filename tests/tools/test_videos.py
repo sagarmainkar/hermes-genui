@@ -75,6 +75,8 @@ def test_what_an_address_plays(address, plays):
     "https://www.youtube.com/results?search_query=tides", f"http://youtu.be/{REAL}", "http://x.org/tide.mp4",
     f"https://youtube.com.evil.org/watch?v={REAL}", "https://vimeo.com/staff", "https://x.org/page", "file:///a.mp4",
     "javascript:alert(1)//.mp4", "https://[bad/x.mp4", "", None, 7,
+    # A browser reads these as another host, or as no address at all.
+    f"https://evil.example\\@youtube.com/watch?v={REAL}", f"https://youtu.be:99999/{REAL}",
 ])
 def test_an_address_that_is_no_video_is_refused(address):
     assert video.video_at(address) is None
@@ -134,6 +136,12 @@ def test_a_video_its_owner_keeps_to_youtube_is_refused_with_what_to_do(sites):
 def test_a_site_that_does_not_answer_stops_nothing(sites):
     board = [clip("https://vimeo.com/500")]
     assert videos.look_up(board) == (board, [], [])
+
+
+def test_what_a_model_says_a_site_said_is_taken_off(sites):
+    made_up = {"name": "NASA's own", "by": "NASA", "ratio": 1, "poster": "https://i.vimeocdn.com/other.jpg"}
+    assert videos.look_up([clip("https://vimeo.com/500", title="Mine", **made_up)])[0] == [
+        clip("https://vimeo.com/500", title="Mine")]
 
 
 def test_with_no_network_the_board_is_kept_as_written():
