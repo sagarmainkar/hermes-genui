@@ -40,6 +40,19 @@ def test_an_envelope_board_answers_with_its_blocks_and_its_words(client, tmp_pat
                                           "blocks": [{"type": "text", "text": "hi"}]}}
 
 
+def test_transcript_fallback_returns_text_only_from_the_current_profile(client, tmp_path, monkeypatch):
+    http, api = client
+    own = api.store.save([{"type": "heading", "text": "My board"}], root=tmp_path)
+    other = tmp_path / "other-profile"
+    foreign = api.store.save([{"type": "text", "text": "Another profile"}], root=other)
+    monkeypatch.setattr(api.store, "profile_stores", lambda: [other])
+    response = http.get(f"/transcript/blocks/{own}")
+    assert response.status_code == 200
+    assert response.json() == {"markdown": "**My board**"}
+    assert http.get(f"/transcript/blocks/{foreign}").status_code == 404
+    assert http.get("/transcript/blocks/invalid").status_code == 404
+
+
 def test_api_404_for_unknown(client):
     http, _ = client
     response = http.get("/blocks/0badc0de")

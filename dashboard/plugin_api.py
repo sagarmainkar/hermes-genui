@@ -368,6 +368,18 @@ async def get_block_markdown(block_id: str, version: str | None = None):
     return {"markdown": writer.blocks_as_text(store.blocks_of(board), limit=None)}
 
 
+@router.get("/transcript/blocks/{block_id}")
+async def get_transcript_board(block_id: str):
+    """Text-only fallback for a transcript with no local renderer. Never consult another profile."""
+    board = store.load(block_id, root=store.default_root())
+    if board is None:
+        return JSONResponse(NOT_FOUND, status_code=404)
+    writer = _pkg_module("hooks.text_fallback")
+    if writer is None:
+        return JSONResponse({"error": "text writer unavailable"}, status_code=500)
+    return {"markdown": writer.blocks_as_text(store.blocks_of(board), limit=None)}
+
+
 @router.get("/blocks/{block_id}/versions")
 async def get_versions(block_id: str):
     """What history this address has: {"versions": [...]} newest first, the live one marked current.
