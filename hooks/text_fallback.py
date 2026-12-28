@@ -839,10 +839,14 @@ def text_only(response_text: str = "", platform: str = "", **kwargs) -> str | No
     written, response_text = response_text, _pages_as_tags(response_text)
     # A Hermes phone app's session says "desktop" too, but the app shows a tag as text (#4): it gets a page.
     draws = str(platform or "").strip().lower() in DRAWS_BLOCKS
-    on_phone = draws and surface.phone_reader(str(kwargs.get("session_id") or ""))
+    session_id = str(kwargs.get("session_id") or "")
+    on_phone = draws and surface.phone_reader(session_id)
     if draws and not on_phone:
         try:
             reply = _with_lost_tag(response_text, session_drawn) or response_text
+            if TAG.search(reply) and not surface.desktop_ready(session_id):
+                replaced = replace_tags(reply)
+                return replaced if replaced and replaced != written else None
             spaced = _own_paragraphs(reply)
         except Exception:  # the hook must never break a reply
             return None

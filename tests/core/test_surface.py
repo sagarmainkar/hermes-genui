@@ -270,6 +270,57 @@ def test_the_chats_folder_comes_from_ctx(monkeypatch):
     assert surface.session_cwd() == ""
 
 
+class Unanswered(Exception):
+    def __init__(self, reason="unanswered"):
+        super().__init__(reason)
+        self.reason = reason
+
+
+class RequestHost(Host):
+    def __init__(self, viewers=(), answer=None, error=None, after_viewers=None):
+        super().__init__(viewers=viewers)
+        self.answer, self.error, self.after_viewers = answer, error, after_viewers
+        self.asked = []
+
+    def request_client(self, session_id, name, payload=None, *, timeout=60.0):
+        self.asked.append((session_id, name, timeout))
+        if self.after_viewers is not None:
+            self.viewers = list(self.after_viewers)
+        if self.error is not None:
+            raise self.error
+        return self.answer
+
+
+def test_desktop_ready_checks_attached_viewers(monkeypatch):
+    ready_host = RequestHost(viewers=[DESKTOP], answer={"ok": True})
+    monkeypatch.setattr(surface, "_host", ready_host)
+    assert surface.desktop_ready("s-ready") is True
+    assert ready_host.asked == [("s-ready", "ready", surface.READY_TIMEOUT)]
+
+    off_host = RequestHost(viewers=[DESKTOP], error=Unanswered("unanswered"))
+    monkeypatch.setattr(surface, "_host", off_host)
+    assert surface.desktop_ready("s-off") is False
+
+    # Detached chat (no live viewers): keep ::blocks for when Desktop opens it, without probing.
+    detached_host = RequestHost(viewers=[], error=Unanswered("unanswered"))
+    monkeypatch.setattr(surface, "_host", detached_host)
+    assert surface.desktop_ready("s-detached") is True
+    assert detached_host.asked == []
+
+    # Viewer closed mid-probe: keep ::blocks rather than flattening a reply nobody saw decline.
+    closing_host = RequestHost(viewers=[DESKTOP], error=Unanswered("unanswered"), after_viewers=[])
+    monkeypatch.setattr(surface, "_host", closing_host)
+    assert surface.desktop_ready("s-closing") is True
+
+    # Non-decline failure or older Hermes without request_client: fail open to ::blocks.
+    failed_host = RequestHost(viewers=[DESKTOP], error=Unanswered("failed"))
+    monkeypatch.setattr(surface, "_host", failed_host)
+    assert surface.desktop_ready("s-failed") is True
+    monkeypatch.setattr(surface, "_host", Host(viewers=[DESKTOP]))
+    assert surface.desktop_ready("s-legacy") is True
+    assert surface.desktop_ready("") is True
+
+
 def test_no_private_part_of_hermes_is_read():
     """The plugin catalog takes public Hermes calls only: nothing here imports Hermes' session modules or reads a
     connection."""

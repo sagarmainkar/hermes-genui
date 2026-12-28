@@ -1222,3 +1222,28 @@ def test_code_in_a_sentence_does_not_open_a_block(stored, monkeypatch):
     assert tf._code_spans("```example```\nmore") == []
     reply = f"```example```\n\n{page_of(stored)}"
     assert "Kyoto" in tf.text_only(response_text=reply, session_id="s", platform="telegram")
+
+
+@pytest.mark.parametrize("platform", ["local", "desktop"])
+def test_desktop_without_loaded_desktop_half_falls_back_to_markdown(stored, platform, monkeypatch):
+    monkeypatch.setattr(tf.surface, "phone_reader", lambda session_id="": False)
+    monkeypatch.setattr(tf.surface, "desktop_ready", lambda session_id="": False)
+    reply = f'Plan:\n::blocks{{id="{stored}"}}'
+    assert tf.text_only(response_text=reply, session_id="s", platform=platform) == "Plan:\n**Kyoto**\n\nDays: 3"
+
+
+def test_desktop_without_loaded_desktop_half_still_recovers_lost_tag_as_markdown(stored, monkeypatch):
+    monkeypatch.setattr(tf.surface, "phone_reader", lambda session_id="": False)
+    monkeypatch.setattr(tf.surface, "desktop_ready", lambda session_id="": False)
+    tf.drawn.note("s-lost", stored)
+    assert tf.text_only(response_text="Plan:", session_id="s-lost", platform="desktop") == (
+        "Plan:\n\n**Kyoto**\n\nDays: 3"
+    )
+
+
+def test_desktop_reply_without_boards_skips_desktop_ready_probe(monkeypatch):
+    probed = []
+    monkeypatch.setattr(tf.surface, "phone_reader", lambda session_id="": False)
+    monkeypatch.setattr(tf.surface, "desktop_ready", lambda session_id="": (probed.append(session_id), False)[1])
+    assert tf.text_only(response_text="Just plain words.", session_id="s-plain", platform="desktop") is None
+    assert probed == []
