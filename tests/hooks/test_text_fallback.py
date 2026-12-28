@@ -1246,4 +1246,16 @@ def test_desktop_reply_without_boards_skips_desktop_ready_probe(monkeypatch):
     monkeypatch.setattr(tf.surface, "phone_reader", lambda session_id="": False)
     monkeypatch.setattr(tf.surface, "desktop_ready", lambda session_id="": (probed.append(session_id), False)[1])
     assert tf.text_only(response_text="Just plain words.", session_id="s-plain", platform="desktop") is None
+    fenced_only = 'Example:\n\n```\n::blocks{id="not-an-id"}\n```'
+    assert tf.text_only(response_text=fenced_only, session_id="s-fenced", platform="desktop") is None
     assert probed == []
+
+
+def test_desktop_fallback_preserves_fenced_tag_examples(stored, monkeypatch):
+    monkeypatch.setattr(tf.surface, "phone_reader", lambda session_id="": False)
+    monkeypatch.setattr(tf.surface, "desktop_ready", lambda session_id="": False)
+    example = '```\n::blocks{id="not-an-id"}\n```'
+    reply = f'{example}\n\n::blocks{{id="{stored}"}}'
+    assert tf.text_only(response_text=reply, session_id="s-mix", platform="desktop") == (
+        f"{example}\n\n**Kyoto**\n\nDays: 3"
+    )
