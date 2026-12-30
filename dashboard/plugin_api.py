@@ -371,13 +371,15 @@ async def get_block_markdown(block_id: str, version: str | None = None):
 @router.get("/transcript/blocks/{block_id}")
 async def get_transcript_board(block_id: str):
     """Text-only fallback for a transcript with no local renderer. Never consult another profile."""
+    # The effective profile is set by the host; the path alone does not identify it.
+    headers = {"Cache-Control": "no-store"}
     board = store.load(block_id, root=store.default_root())
     if board is None:
-        return JSONResponse(NOT_FOUND, status_code=404)
+        return JSONResponse(NOT_FOUND, status_code=404, headers=headers)
     writer = _pkg_module("hooks.text_fallback")
     if writer is None:
-        return JSONResponse({"error": "text writer unavailable"}, status_code=500)
-    return {"markdown": writer.blocks_as_text(store.blocks_of(board), limit=None)}
+        return JSONResponse({"error": "text writer unavailable"}, status_code=500, headers=headers)
+    return JSONResponse({"markdown": writer.blocks_as_text(store.blocks_of(board), limit=None)}, headers=headers)
 
 
 @router.get("/blocks/{block_id}/versions")

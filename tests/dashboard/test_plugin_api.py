@@ -53,6 +53,15 @@ def test_transcript_fallback_returns_text_only_from_the_current_profile(client, 
     assert http.get("/transcript/blocks/invalid").status_code == 404
 
 
+@pytest.mark.parametrize("board_exists", [True, False])
+def test_transcript_fallback_responses_are_not_cacheable(client, tmp_path, board_exists):
+    http, api = client
+    block_id = api.store.save([{"type": "text", "text": "My board"}], root=tmp_path) if board_exists else "0badc0de"
+    response = http.get(f"/transcript/blocks/{block_id}")
+    assert response.status_code == (200 if board_exists else 404)
+    assert response.headers.get("Cache-Control") == "no-store"
+
+
 def test_api_404_for_unknown(client):
     http, _ = client
     response = http.get("/blocks/0badc0de")
