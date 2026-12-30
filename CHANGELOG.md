@@ -2,6 +2,81 @@
 
 All notable changes to this plugin. Versions follow [Semantic Versioning](https://semver.org).
 
+## Unreleased
+
+### Boards
+
+- **A board that has been updated many times opens at once.** A saved answer that no current block claims used to send
+  the board looking for the version that held it, asking for every old version one by one, so the page stayed blank for
+  seconds. It now asks only for the versions the store still keeps.
+- **An expanded board covers the whole window**, above the sidebar, the tabs and the message box. Desktop clips a
+  fixed layer to the chat pane, so the board used to cover only the pane. Its Close says "Close", Escape closes the
+  expanded board without the app behind hearing the key (which would also stop a running reply), and the chat is
+  exactly where it was when it closes. A chart's detail opened inside the expanded board still lets Escape reach the
+  app, as it did before.
+- **Small text GenUI colours itself is easier to read.** The tag on a highlighted row, the muted captions when the
+  host gives no colour for them, and warning-coloured text mix toward the ink where they are drawn, so each story
+  theme gets a mix of its own. They now reach 4.5:1 contrast, apart from two cases that can stay below it: the signal
+  theme's solid-blue slide and a very pale host accent. Colours a host theme supplies are untouched.
+
+### Pictures Hermes saved
+
+- **A board can show a picture Hermes made and saved on this computer** (Desktop and the Webapp, off by default).
+  Switch on **Show pictures Hermes saved** in the plugin's settings and an `images` block can draw a file
+  `image_generate` saved. It must be a picture file inside the profile's own image folder, checked by the plugin again
+  each time the file is read (Desktop and the Webapp keep a 16-entry read cache for lookups; a picture already drawn
+  stays visible until it is redrawn, and one no longer in the cache is asked for and checked again the next time it
+  is drawn). Hermes Desktop's file reader keeps its own refusals and size limit, and in the Webapp the Hermes
+  server's checks and size limit apply. A refused, missing or too large picture is left out, as a dead link is.
+- **The board keeps a reference, not the path.** The path stays in one private list in the profile (the newest 200
+  pictures); boards, their versions, exports and the text version never hold it. Phone apps and standalone pages
+  have no file reader: a phone page or a standalone page shows a saved picture as plain words in its place, its
+  caption followed by *(generated image)* (or *Generated image* with no caption), with its details still reachable
+  from the ⓘ mark; the text version says *(generated image)*, or *Generated image* with no caption. A standalone page opened without
+  `?images=1` says *Photos hidden* instead, as it does for any photo. A JSON export
+  keeps the stored board, reference included. With the setting off, nothing is recorded or read.
+- **A saved picture can be downloaded.** In Desktop and the Webapp, the picture has the same download button as a web
+  photo. It saves the full-size picture the board already read, named after its caption (or "picture") with the
+  picture's own extension. The path and the reference never appear in the button or the file name.
+
+## 0.6.1 — boards in Hermex, in every Conduit chat, and from Hermes on Windows
+
+A repair release for boards in phone apps. Answers already in a chat stay as they are; ask again to get the board.
+
+### Phone apps
+
+- **Boards reach phone apps when Hermes runs on Windows.** The page for the app was never made there, and the reply came
+  as text. The board's own page address (`/blocks/{id}/page`) failed for the same reason and works too. Found and
+  explained by [@Prediction6767](https://github.com/Prediction6767) (#177).
+- **Hermex shows boards in the chat, and Conduit's phone app shows them in every chat** (both tested on iPhone). A chat
+  from Hermex, or one used only from Conduit through the Hermes dashboard, got a raw `::blocks` line. These apps don't
+  tell Hermes what they are, and any such app now gets boards as a page. Desktop, the Webapp and the Hermes app name
+  themselves, and nothing changes there. A desktop app that doesn't name itself gets the page too, where ticks are not
+  saved.
+- **Only Hermes's public plugin calls are used to tell the reader's app.** The plugin no longer looks at a connection or
+  its headers.
+- **Only the plugin's own pages are replaced or removed.** It keeps a list of the pages it wrote in `genui-boards/`. A
+  file it didn't write, or one changed since, stays as it is, and the board's page gets another name (`<id>-2.html`).
+  Pages written by 0.6.0 are not on that list: they stay until you delete them.
+- **Correction:** 0.6.0 said these pages are left out of git. That isn't guaranteed. A new `genui-boards/` folder gets a
+  `.gitignore` that skips everything in it, but a folder that was already there keeps its own rules, and git still
+  commits a page it already tracks or that is added by force.
+
+### Boards as text
+
+- **A chart shown as text prints its values.** In Telegram, Discord, the terminal, a phone page that can't be made, and
+  the Markdown export, the values go under the chart's summary: a week of temperatures reads
+  `High: Mon 29, Tue 31, …, Sun 27`, not only `29 → 27`. Up to 20 points for each series; above that the summary stays
+  and the count is said (`High: 25 points`). A reading with no value shows as `–`; a scatter counts it (`4 readings
+  (1 unknown)`) and a bubble says `(size –)`. A treemap with no size above zero counts its sizes instead.
+- **Cuts are noted.** A list cut at twelve ends with `3 more items`, and a board cut to fit one message says how many
+  parts were left out (`… (2 more parts in Hermes Desktop)`). A board that fits only without these added lines is
+  sent as before, without the list note. The 3,500-character limit and the board's order are the same, and boards that
+  are drawn are not changed.
+- **A long board keeps its ending.** When the added values push a board over the limit, the values of the last charts
+  go first, one at a time, and a line says so when it fits (`… (values of 2 charts in Hermes Desktop)`). Blocks are cut
+  only when even that is too long.
+
 ## 0.6.0 — slides, books, films and videos, and boards in phone apps
 
 Ask for a presentation and get slides you can present. Ask for study notes and get a book you can page through. And
@@ -46,7 +121,8 @@ boards now show inside the Hermes app on a phone.
   charts, sliders, tabs, slides and buttons work. It builds on the board pages by @phild4747 (#132). Tested on iPhone;
   Android is not tested yet. Conduit needs Hermes 1.1.1 or newer.
 - **What it writes:** the page is saved in the chat's own folder, under `genui-boards/` (about 390 KB each, the newest
-  500 kept, left out of git). It holds the board's data. Deleting it only empties the card in the old reply.
+  500 kept). A new folder gets a `.gitignore`, which does not guarantee that the pages stay out of git. It holds the
+  board's data. Deleting it only empties the card in the old reply.
 - Not there yet: ticks and form answers are not saved in a phone app, and videos don't play. A board made for Desktop
   is still a raw line when that chat is opened in a phone app later.
 

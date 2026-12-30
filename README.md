@@ -59,7 +59,7 @@ https://github.com/user-attachments/assets/5b274da9-b756-4bb6-be72-9a5427fadc0d
 - **Films and drawings.** Numbers over time play as racing bars, moving bubbles or lines that draw themselves, and the
   model can draw a picture of its own when no other block fits.
 - **Videos.** YouTube, Vimeo and video files play in the reply, on a slide or in a note.
-- **Boards in phone apps.** The Hermes app and Conduit's phone app show boards in the chat (tested on iPhone).
+- **Boards in phone apps.** The Hermes app, Conduit's phone app and Hermex show boards in the chat (tested on iPhone).
 - **Options to weigh.** Cards with the figure to compare by, a few facts and the agent's pick.
 
 The full list, with thanks to everyone who built it, is in the [changelog](CHANGELOG.md).
@@ -117,14 +117,15 @@ In the Webapp this switch is per browser: see [the note below](#-using-the-webap
 | **Webapp in Safari on a Mac** | ✅ | Not tested yet | The same switch on Hermes v0.23.3 or newer. On older Hermes, use the [workaround](#safari-on-a-mac). |
 | **Webapp in Firefox** | Not tested yet | Not tested yet | Same switch as other browsers. |
 | **Hermes dashboard** (`hermes dashboard`) | ❌ shows a raw `::blocks` line | ❌ | Nothing to switch on: it has no block renderer ([#4](https://github.com/sagarmainkar/hermes-genui/issues/4)). **Use the Webapp instead**: it runs in any browser, phones included. |
-| **The Hermes app** by Nous Research | ✅ as a page in the message (tested on iPhone; Android not tested yet) | ❌ | Nothing to do: the plugin sees the message came from the app. See [Phones and tablets](#phones-and-tablets). |
+| **The Hermes app** by Nous Research | ✅ as a page in the message (tested on iPhone; a user saw it work on Android, [#177](https://github.com/sagarmainkar/hermes-genui/issues/177)) | ❌ | Nothing to do: the plugin sees the message came from the app. See [Phones and tablets](#phones-and-tablets). |
 | **Conduit's phone app** | ✅ as a page in the message (tested on iPhone with Hermes 1.1.1) | ❌ | Nothing to do on Hermes 1.1.1 or newer. On older Hermes a chat used only from Conduit can still show a raw `::blocks` line. |
-| **Other phone apps built on the dashboard** (community Android apps) | ❌ shows a raw `::blocks` line | ❌ | Same cause as the dashboard ([#4](https://github.com/sagarmainkar/hermes-genui/issues/4)). Open the Webapp in the phone's browser instead. |
+| **Hermex** | ✅ as a page in the message (tested on iPhone with Hermes 1.1.1) | ❌ | Nothing to do on Hermes 1.1.1 or newer. |
+| **Other phone apps built on the dashboard** (community Android apps) | Not tested | ❌ | They get the same page as Conduit and Hermex. An app that can't show it prints a raw `::preview` line ([#4](https://github.com/sagarmainkar/hermes-genui/issues/4)): open the Webapp in the phone's browser instead. |
 | **Telegram, the CLI, other apps that use Hermes as a backend** | 📝 text and Markdown tables | ❌ | Nothing to do: the plugin sees the chat can't draw and has the model write text. |
 
 The personal assistant's checks and dashboard refreshes run on the machine that runs Hermes, whichever app you look
-at them in. The plugin is developed on macOS; its tests run on Linux; Windows has had one fix from the community and
-isn't tested by the maintainer.
+at them in. The plugin is developed on macOS; its tests run on Linux, and those of the pages for phone apps on Windows
+too; the rest isn't tested on Windows by the maintainer.
 
 What each part needs beyond the install:
 
@@ -171,8 +172,8 @@ Sidebar pages belong to a profile: after switching profiles, the rows for that p
 ### Phones and tablets
 
 > [!TIP]
-> **In the Hermes app and Conduit's phone app, boards show in the chat: nothing to set up.** For the Today page,
-> sidebar pages and ticks that stay ticked, use the Webapp:
+> **In the Hermes app, Conduit's phone app and Hermex, boards show in the chat: nothing to set up.** For the Today
+> page, sidebar pages and ticks that stay ticked, use the Webapp:
 >
 > 1. Make the Webapp reachable from the phone, behind sign-in. Out of the box it listens only on the computer that
 >    runs Hermes. In the Desktop app, **Settings → Web Access** does this; Hermes's guide,
@@ -191,12 +192,12 @@ Sidebar pages belong to a profile: after switching profiles, the rows for that p
 > - **iPhone and iPad** need Hermes v0.23.3 or newer. On older Hermes every browser there (they all run on Safari's
 >   engine) fails with *"workspace failed to render: Can't find variable: requestIdleCallback"*
 >   ([hermes-agent#148538](https://github.com/NousResearch/hermes-agent/issues/148538)); update Hermes to fix it.
-> - **The Hermes app and Conduit's phone app** show each board as a page inside the message. Charts, sliders, tabs,
->   slides and buttons work there; ticks and form answers are not saved, and videos don't play. A board made for
+> - **The Hermes app, Conduit's phone app and Hermex** show each board as a page inside the message. Charts, sliders,
+>   tabs, slides and buttons work there; ticks and form answers are not saved, and videos don't play. A board made for
 >   Desktop keeps its Desktop form, so opened later on the phone it is a raw `::blocks` line.
-> - **Other phone apps built on the Hermes dashboard** (community Android apps) can't draw blocks and
->   show a raw `::blocks` line instead ([#4](https://github.com/sagarmainkar/hermes-genui/issues/4)). Use the Webapp
->   there.
+> - **Other phone apps built on the Hermes dashboard** (community Android apps) get the same page, but we haven't
+>   tested them. If one shows a raw `::preview` line instead ([#4](https://github.com/sagarmainkar/hermes-genui/issues/4)),
+>   use the Webapp there.
 > - Telegram and other chat apps still get every answer as text.
 
 ### Hermes on one machine, Desktop on another
@@ -216,6 +217,39 @@ they're stored by Hermes, never by the plugin.
 | `UNSPLASH_ACCESS_KEY` | Unsplash photos (only the *Access Key*; the secret key is never used) | [unsplash.com/developers](https://unsplash.com/developers) |
 | `PEXELS_API_KEY` | Pexels photos | [pexels.com/api](https://www.pexels.com/api/) |
 | `TAVILY_API_KEY` | Tavily image search | [tavily.com](https://tavily.com) |
+
+### 🖼️ Pictures Hermes saved (Desktop and the Webapp, off by default)
+
+When Hermes's own image tool (`image_generate`) saves a picture as a file on your computer, a board can show it. Switch
+on **Show pictures Hermes saved** under **Settings → Plugins → hermes-genui**, or in that profile's `config.yaml`
+(`plugins.entries.hermes-genui.settings.saved_pictures: true`). It is **off by default**: while it is off nothing is
+recorded or read, and the plugin works as before.
+
+- **Only pictures Hermes made.** A picture counts only if `image_generate` reported it in a successful result and its
+  file, with links and `..` resolved, lies inside this profile's own image folder (the one Hermes saves generated
+  images in; the plugin asks Hermes for it) and is a `.png`, `.jpg`, `.jpeg`, `.gif` or `.webp` file. The plugin checks
+  this itself, again each time the file is read, on top of the reading app's own refusals (the Desktop app's file
+  reader has its own size limit and refusal of sensitive files; in the Webapp the Hermes server's checks and size
+  limit apply). Desktop and the Webapp keep a 16-entry read cache for looking up pictures on the open page: a picture
+  already on screen stays visible until it is redrawn, and a picture no longer in the cache is asked for again (and
+  checked again) the next time it is drawn.
+- **The board keeps a reference, never the path.** The file's location (which has your user name in it) stays in one
+  private list in the profile (`saved-pictures.jsonl`, the newest 200 pictures). A reference works only in the profile
+  that made it. Once the file is gone, moved out of the folder or pushed off the list, the picture is simply left out.
+- **Desktop and the Webapp.** Hermes Desktop reads the file with its own file reader, so that reader's size limit and
+  its refusal of sensitive files decide. The Webapp has its own file reader too: it asks the Hermes server for the
+  file (`/api/fs/read-data-url`), so the Hermes server's checks and size limit apply there, not the Desktop app's. A
+  refused, missing or too large picture is left out, like a dead https link. Phone apps and standalone pages have no
+  file reader: on a phone page or a standalone page a saved picture is shown as plain words in its place, its caption
+  followed by *(generated image)*, or *Generated image* with no caption, with its details still reachable from the ⓘ
+  mark; the text version says *(generated image)*, or *Generated image* with no caption. A standalone page opened without
+  `?images=1` says *Photos hidden* instead, as it does for any photo. A JSON export keeps the
+  stored board, reference included. A saved picture that opens a details panel's collage is left out of it. In
+  Desktop and the Webapp the picture can also be downloaded, with the same button a web photo has: it
+  saves the full-size picture the board already read, named after its caption (or "picture") with the picture's own
+  extension, and neither the path nor the reference appears in the button or the file name.
+- **The path can be asked for by any signed-in client that holds an id**, not only Hermes Desktop and the Webapp, at
+  the plugin's address `GET /saved-pictures/<id>`.
 
 ## 📬 Today: a personal assistant in your own Hermes
 
@@ -483,10 +517,19 @@ not a claim that Conduit or other dashboard apps already support it.
 - **Boards** are saved as JSON, with checklist ticks next to them.
 - **Pages for phone apps** are the one thing kept elsewhere: a board drawn for a phone app is also saved as an HTML file
   in the chat's own folder, under `genui-boards/`, because that is where the app reads it. It holds the board's data and
-  loads nothing but the board's https pictures. The newest 500 are kept, and git leaves them out.
+  loads nothing but the board's https pictures. The plugin keeps a list of the pages it wrote (`phone-pages.json`, with
+  the boards), replaces and removes only those, and keeps the newest 500 in each folder. When it creates that folder it
+  adds a `.gitignore` that skips everything in it. That does not guarantee the pages stay out of git: a folder that was
+  already there keeps its own rules, and git still commits a page it already tracks or that is added by force. Check
+  before you share a project.
 - **Photo URLs** (`photo-urls.txt`): the URLs `find_photos` returned, plus https image URLs returned by Hermes's own
-  `image_generate`. Local file paths are never recorded. These are the only images a block may draw, besides the cover
-  picture YouTube or Vimeo keeps for a video on the board.
+  `image_generate`. Local file paths are never recorded here. These are the only images a block may draw, besides the
+  cover picture YouTube or Vimeo keeps for a video on the board, and the pictures below.
+- **Saved pictures** (`saved-pictures.jsonl`): only while **Show pictures Hermes saved** is on. A random reference
+  and the file's path for each of the newest 200 pictures `image_generate` saved in this profile's image folder. It is
+  readable by you only. A board holds the reference, never the path; the path leaves the plugin only at
+  `GET /saved-pictures/<id>`, and any signed-in client that holds the reference can ask for it (Hermes Desktop and the
+  Webapp do, to draw the picture; in the Webapp the Hermes server then reads the file for it).
 - **The advanced rendering gate** (`render-capability.json`): for each model that drew a widget or ran
   `check_render_capability`, whether its last check passed and how many checks it has had. No board, message or
   prompt is kept there.
@@ -592,7 +635,8 @@ Built by [Sagar Mainkar](https://github.com/sagarmainkar), with Claude as a pair
 [@leosgarza](https://github.com/leosgarza) (tabs that keep your place),
 [@nikolaybobrovskiy](https://github.com/nikolaybobrovskiy) (headline numbers in complete rows),
 [@davidcelekli](https://github.com/davidcelekli) (repeated runs in the evals) and
-[@phild4747](https://github.com/phild4747) (the board pages that phone apps now show).
+[@phild4747](https://github.com/phild4747) (the board pages that phone apps now show). And to
+[@Prediction6767](https://github.com/Prediction6767) (found why phone apps got no boards from Hermes on Windows).
 
 And to the people who built 0.5:
 [@leosgarza](https://github.com/leosgarza) (tap cards, nine chart kinds, richer cards and wide boards),
