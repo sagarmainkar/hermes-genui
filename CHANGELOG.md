@@ -21,6 +21,10 @@ All notable changes to this plugin. Versions follow [Semantic Versioning](https:
 - **A calculator's line chart shows its values.** It now has a scale of round numbers at the side, and lines that mark
   zero when the chart crosses it. The scale follows the sliders. Ordinary charts, and calculators drawn as bars or a
   single area, look the same as before. Suggested and built by [@killayaw](https://github.com/killayaw) (#188, #190).
+- **A longer form answer can be sent from a phone app.** An answer over 120 characters is left in the message box on
+  Desktop, for the reader to check. A phone page has no message box, so it said "Send failed" and the answer went
+  nowhere. It now sends the answer, and a button's longer message too. Hermes still refuses a message over 500
+  characters from a phone page. Reported by [@ArnBdev](https://github.com/ArnBdev) (#192).
 
 ### Pictures Hermes saved
 

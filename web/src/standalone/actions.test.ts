@@ -56,6 +56,48 @@ describe("standalone message policy", () => {
     },
   );
 
+  it.each([
+    [121, false],
+    [500, false],
+    [501, false],
+    [501, true],
+  ] as const)(
+    "a host without a message box is sent %i code units, force=%s",
+    async (length, force) => {
+      const host = { ...fakeHost("sent", "failed"), drafts: false };
+      const text = "x".repeat(length);
+
+      expect(
+        await createStandaloneActions(host).send(text, { force }),
+      ).toBe("sent");
+      expect(host.send).toHaveBeenCalledExactlyOnceWith(text);
+      expect(host.draft).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each(["/reset", "Read @file:example.txt"])(
+    "a host without a message box is never sent guarded text: %s",
+    async (text) => {
+      const host = { ...fakeHost("sent", "failed"), drafts: false };
+
+      expect(
+        await createStandaloneActions(host).send(text, { force: true }),
+      ).toBe("failed");
+      expect(host.send).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([undefined, true, null, 0])(
+    "only drafts: false says there is no message box, not %s",
+    async (drafts) => {
+      const host = { ...fakeHost(), drafts };
+      const text = "x".repeat(121);
+
+      expect(await createStandaloneActions(host).send(text)).toBe("drafted");
+      expect(host.send).not.toHaveBeenCalled();
+    },
+  );
+
   it("counts UTF-16 code units without cutting Unicode text", async () => {
     const host = fakeHost();
     const actions = createStandaloneActions(host);

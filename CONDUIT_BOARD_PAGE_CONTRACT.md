@@ -106,6 +106,8 @@ Apply GenUI's existing interaction rules inside the page:
 
 - Ordinary messages up to 120 characters may send directly.
 - Longer ordinary messages are drafted.
+  A host with no message box says so with `drafts: false`;
+  length then holds nothing back.
 - Explicit follow-ups and selected rows may bypass the
   ordinary length threshold.
 - Command and file-reference guards still apply.

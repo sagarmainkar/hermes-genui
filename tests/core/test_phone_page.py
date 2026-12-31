@@ -1,6 +1,7 @@
 """A board as an HTML file for the Hermes phone app (core/phone_page.py)."""
 import base64
 import hashlib
+import html
 import importlib
 import json
 import os
@@ -193,3 +194,48 @@ def test_the_board_is_drawn_when_the_page_has_loaded_and_its_buttons_reach_the_c
     result = json.loads(found[1].replace("&amp;", "&"))
     assert result["at"] > 100, result  # 0 when the board is drawn later: the app then shows a sliver of it
     assert result["ticked"] == "true" and result["sent"] == ["What fees are hidden?"] and result["said"], result
+
+
+LONG = ("Plan a weekend trip by train for two people, leaving on Friday evening, with good food, a quiet place to stay "
+        "and one long walk.")
+LONG_BOARD = [
+    {"type": "form", "id": "trip", "title": "Weekend trip", "fields": [
+        {"id": "when", "kind": "radio", "label": "When do you want to leave?",
+         "options": ["Friday evening", "Saturday morning"]},
+        {"id": "how", "kind": "radio", "label": "How should we travel there?", "options": ["Train", "Car"]},
+        {"id": "what", "kind": "radio", "label": "What matters most this time?",
+         "options": ["Good food", "Quiet nature"]}]},
+    {"type": "actions", "items": [{"label": "Plan it", "run": LONG}]}]
+# The client's send, which takes at most 500 characters, and a reader who answers the form and taps the button.
+LONG_HOST = """<script>window.sent=[];window.hermes={send:function(t){
+  var ok=t.length<=500;if(ok)sent.push(t);return Promise.resolve({ok:ok})}};
+addEventListener("load",function(){
+  var root=document.getElementById("hb-standalone-root");
+  function tap(role,name){[].find.call(root.querySelectorAll(role),function(b){
+    return name.test(b.textContent)||name.test(b.getAttribute("aria-label")||"")}).click()}
+  var steps=[["[role=radio]",/Friday evening/],["[role=radio]",/Train/],["[role=radio]",/Good food/],
+    ["button",/^Send/],["button",/Plan it/]];
+  (function next(){
+    var step=steps.shift();
+    if(step){tap(step[0],step[1]);setTimeout(next,200);return}
+    document.title="RESULT "+JSON.stringify({sent:sent});
+  })();
+});</script>"""
+
+
+@pytest.mark.skipif(not CHROME, reason="Chrome/Chromium unavailable")
+def test_a_long_form_answer_and_a_long_button_reach_the_chat_from_a_phone_page(tmp_path):
+    root, work = tmp_path / "store", tmp_path / "work"
+    work.mkdir()
+    made = page.write_page(store.save(LONG_BOARD, root=root), str(work), root)
+    text = made.read_text(encoding="utf-8")
+    made.write_text(text.replace("</body>", LONG_HOST + "</body>"), encoding="utf-8")
+    run = subprocess.run([CHROME, "--headless=new", "--disable-gpu", "--no-first-run", "--window-size=360,700",
+                          f"--user-data-dir={tmp_path / 'profile'}", "--virtual-time-budget=6000", "--dump-dom",
+                          made.as_uri()], capture_output=True, text=True, timeout=60)
+    found = re.search(r"<title>RESULT (.+?)</title>", run.stdout)
+    assert found, run.stderr[-800:]
+    sent = json.loads(html.unescape(found[1]))["sent"]
+    assert len(sent) == 2 and all(len(message) > 120 for message in sent), sent
+    assert all(answer in sent[0] for answer in ("Friday evening", "Train", "Good food")), sent
+    assert sent[1] == LONG

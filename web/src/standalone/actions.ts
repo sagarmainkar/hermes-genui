@@ -25,6 +25,8 @@ export type HostDraftResult = Exclude<
 export interface HermesBoardActions {
   send(text: string): Promise<HostSendResult>;
   draft(text: string): Promise<HostDraftResult>;
+  /** false: this host has no message box to leave a text in, so length alone never holds a message back. */
+  drafts?: boolean;
 }
 
 export type StandaloneSendResult = HostSendResult | "nowhere";
@@ -75,6 +77,7 @@ export function createStandaloneActions(
   candidate: unknown,
 ): StandaloneActions {
   let methods: Record<Operation, HostMethod> | undefined;
+  let drafts = true;
 
   try {
     if (candidate && typeof candidate === "object") {
@@ -87,6 +90,7 @@ export function createStandaloneActions(
           send: send.bind(host),
           draft: draft.bind(host),
         };
+        drafts = host.drafts !== false;
       }
     }
   } catch {
@@ -168,8 +172,10 @@ export function createStandaloneActions(
       const guarded = actsBeforeTheModel(text);
       const shouldDraft =
         guarded ||
-        text.length > MAX_DIRECT_SEND ||
-        (options?.force !== true && text.length > MAX_SENT);
+        (drafts && (
+          text.length > MAX_DIRECT_SEND ||
+          (options?.force !== true && text.length > MAX_SENT)
+        ));
 
       const answer = await invoke(
         shouldDraft ? "draft" : "send",
