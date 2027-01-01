@@ -10,7 +10,7 @@ Three things differ from the page served at /blocks/{id}/page:
 - Inline scripts are allowed. The client adds its own to the page (to measure its height and to pass taps on), and a
   policy naming only our renderer would block them. The page still can't reach any network but https pictures.
 - The board gets its own `window.hermes`. The client's answers {ok: true} and has no draft; the board asks for send
-  and draft, and wants a word back.
+  and draft, and wants a word back. `drafts: false` tells the board a long message has no message box to wait in.
 """
 
 import base64
@@ -119,7 +119,8 @@ var host=window.hermes,mine={
       return ack&&ack.ok===false?"failed":"unknown";
     },function(){return "unknown"});
   },
-  draft:function(){return Promise.resolve("failed")}
+  draft:function(){return Promise.resolve("failed")},
+  drafts:false
 };
 window.hermes=mine;
 var held=document.getElementById("hb-packed"),packed=atob(held.textContent),bytes=new Uint8Array(packed.length);
