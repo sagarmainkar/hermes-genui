@@ -759,13 +759,26 @@ def _board_text(block_id: str, load) -> str:
 
 
 def replace_tags(text: str, load=store.load) -> str:
-    """The reply with each tag line swapped for its board as text. The swapped-in text is not searched again.
+    """The reply with each tag line outside a code block swapped for its board as text. The swapped-in text is not
+    searched again.
 
     'Plan:\n::blocks{id="7f3a09bc"}' → "Plan:\n**Kyoto**\n\nDays: 3"
     'Plan:\n::blocks{id="0badc0de"}' (nothing stored) → "Plan:\n(a visual that only shows in Hermes Desktop)"
-    "No tags." → "No tags."
+    '```\n::blocks{id="7f3a09bc"}\n```' → unchanged;  "No tags." → "No tags."
     """
-    return TAG.sub(lambda match: _board_text(match.group(1), load), text)
+    code = _code_spans(text)
+    return TAG.sub(
+        lambda match: match.group(0)
+        if any(start <= match.start() < end for start, end in code)
+        else _board_text(match.group(1), load),
+        text,
+    )
+
+
+def _has_board_tag(text: str) -> bool:
+    """Whether `text` has at least one `::blocks` tag outside fenced code blocks."""
+    code = _code_spans(text)
+    return any(not any(start <= match.start() < end for start, end in code) for match in TAG.finditer(text))
 
 
 def _code_spans(text: str) -> list[tuple[int, int]]:
@@ -839,10 +852,14 @@ def text_only(response_text: str = "", platform: str = "", **kwargs) -> str | No
     written, response_text = response_text, _pages_as_tags(response_text)
     # A Hermes phone app's session says "desktop" too, but the app shows a tag as text (#4): it gets a page.
     draws = str(platform or "").strip().lower() in DRAWS_BLOCKS
-    on_phone = draws and surface.phone_reader(str(kwargs.get("session_id") or ""))
+    session_id = str(kwargs.get("session_id") or "")
+    on_phone = draws and surface.phone_reader(session_id)
     if draws and not on_phone:
         try:
             reply = _with_lost_tag(response_text, session_drawn) or response_text
+            if _has_board_tag(reply) and not surface.desktop_ready(session_id):
+                replaced = replace_tags(reply)
+                return replaced if replaced and replaced != written else None
             spaced = _own_paragraphs(reply)
         except Exception:  # the hook must never break a reply
             return None

@@ -95,4 +95,24 @@ describe("registerBlocksTag REST scoping (#126)", () => {
     expect(await screen.findByText("Legacy host")).toBeTruthy();
     expect(rest).toHaveBeenCalledWith("/blocks/12345678", undefined);
   });
+
+  it("answers the Python half's ready check when onRequest is available (#186)", () => {
+    const handlers = new Map<string, () => unknown>();
+    registerBlocksTag(
+      {
+        rest: async () => ({}),
+        onRequest(name, handler) {
+          handlers.set(name, handler);
+        },
+        register() {},
+      },
+      {
+        area: "transcript-directive",
+        sendIn: () => async () => "sent",
+        fillIn: () => () => {},
+      },
+    );
+
+    expect(handlers.get("ready")?.()).toEqual({ ok: true });
+  });
 });

@@ -175,3 +175,31 @@ def can_draw(getenv: Callable[[str], str] | None = None, session_id: str = "",
     if not known:
         return True
     return any(v in DRAWING for v in known)
+
+
+READY_TIMEOUT = 1.0
+
+
+def desktop_ready(session_id: str = "", connections: Callable[[str], list[dict]] | None = None) -> bool:
+    """Whether a window viewing this chat actually loaded the plugin's Desktop half (#186).
+
+    Hermes declines `ctx.request_client(session_id, "ready")` at once (`reason == "unanswered"`) when every attached
+    viewer has the Desktop half off, lacks it on a remote Desktop client, or is the standalone dashboard (`:9119`).
+    When no viewer is attached right now, or on an older Hermes without `request_client`, `True` keeps the `::blocks`
+    tag for when Desktop opens the chat.
+    """
+    if not session_id:
+        return True
+    ask_client = getattr(_host, "request_client", None)
+    if not callable(ask_client):
+        return True
+    read_open = connections or _connections
+    if not read_open("session_viewers"):
+        return True
+    try:
+        ask_client(session_id, "ready", timeout=READY_TIMEOUT)
+        return True
+    except Exception as exc:
+        if getattr(exc, "reason", None) == "unanswered" and read_open("session_viewers"):
+            return False
+        return True

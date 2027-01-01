@@ -19383,6 +19383,7 @@ function SpokenActions({ value, children }) {
 // src/host/register.tsx
 import { jsx as jsx95 } from "react/jsx-runtime";
 function registerBlocksTag(ctx, { area, sendIn, fillIn: fillIn2 }) {
+  ctx.onRequest?.("ready", () => ({ ok: true }));
   const rests = /* @__PURE__ */ new Map();
   const restIn = (sessionId) => {
     const key = sessionId ?? "";

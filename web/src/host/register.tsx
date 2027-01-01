@@ -14,6 +14,7 @@ export type TagRenderProps = {
 
 export type TagCtx = {
   rest: HostRest;
+  onRequest?: (name: string, handler: () => unknown) => unknown;
   register: (c: {
     id: string;
     area: string;
@@ -28,6 +29,9 @@ type Deps = {
 };
 
 export function registerBlocksTag(ctx: TagCtx, { area, sendIn, fillIn }: Deps): void {
+  // Lets the Python half verify that an attached viewer window actually loaded this Desktop half (#186); windows
+  // where the Desktop half is off or not installed locally decline `plugin.request` at once.
+  ctx.onRequest?.("ready", () => ({ ok: true }));
   // One REST function per chat, kept across renders: board effects list `rest` in their deps (core/blockState.ts,
   // core/LivingBoards.tsx), so a new function on every host re-render would ask the server again each time.
   const rests = new Map<string, Rest>();
